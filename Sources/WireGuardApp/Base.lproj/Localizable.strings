@@ -168,6 +168,7 @@
 "tunnelHandshakeTimestampMinutes mm:ss (%@)" = "%@ minutes";
 
 "tunnelPeerPresharedKeyEnabled" = "enabled";
+"tunnelPeerPresharedKeyNotConfigured" = "not configured";
 
 // Error alerts while creating / editing a tunnel configuration
 

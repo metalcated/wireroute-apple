@@ -1249,12 +1249,7 @@ class TunnelDetailTableViewController: NSViewController {
         modelRowsBySection.append(interfaceSection)
 
         for peerData in tunnelViewModel.peersData {
-            var peerSection = [(isVisible: Bool, modelRow: TableViewModelRow)]()
-            for field in TunnelDetailTableViewController.peerFields {
-                peerSection.append((isVisible: !peerData[field].isEmpty, modelRow: .peerFieldRow(peer: peerData, field: field)))
-            }
-            peerSection.append((isVisible: true, modelRow: .spacerRow))
-            modelRowsBySection.append(peerSection)
+            modelRowsBySection.append(peerRows(for: peerData))
         }
 
         var onDemandSection = [(isVisible: Bool, modelRow: TableViewModelRow)]()
@@ -1265,6 +1260,14 @@ class TunnelDetailTableViewController: NSViewController {
         modelRowsBySection.append(onDemandSection)
 
         tableViewModelRowsBySection = modelRowsBySection
+    }
+
+    private func peerRows(for peerData: TunnelViewModel.PeerData) -> [(isVisible: Bool, modelRow: TableViewModelRow)] {
+        let rows: [(isVisible: Bool, modelRow: TableViewModelRow)] = Self.peerFields.map { field in
+            (isVisible: field == .preSharedKey || !peerData[field].isEmpty,
+             modelRow: .peerFieldRow(peer: peerData, field: field))
+        }
+        return rows + [(isVisible: true, modelRow: .spacerRow)]
     }
 
     func updateTableViewModelRows() {
@@ -1528,6 +1531,14 @@ class TunnelDetailTableViewController: NSViewController {
 
         let changes = self.tunnelViewModel.applyConfiguration(other: tunnelConfiguration)
 
+        if changes.peerChanges.contains(where: { $0.changes[.preSharedKey] != nil }) {
+            // The key status row stays visible when a key is added or removed.
+            updateTableViewModelRowsBySection()
+            updateTableViewModelRows()
+            tableView.reloadData()
+            return
+        }
+
         if !changes.interfaceChanges.isEmpty {
             handleSectionFieldsModified(fields: TunnelDetailTableViewController.interfaceFields,
                                         modelRowsInSection: self.tableViewModelRowsBySection[0],
@@ -1572,10 +1583,7 @@ class TunnelDetailTableViewController: NSViewController {
                     let peerData = self.tunnelViewModel.peersData[peerIndex]
                     let sectionIndex = 1 + peerIndex
                     let rowOffset = self.tableViewModelRowsBySection[0 ..< sectionIndex].flatMap { $0.filter { $0.isVisible } }.count
-                    var modelRowsInSection: [(isVisible: Bool, modelRow: TableViewModelRow)] = TunnelDetailTableViewController.peerFields.map {
-                        (isVisible: !peerData[$0].isEmpty, modelRow: .peerFieldRow(peer: peerData, field: $0))
-                    }
-                    modelRowsInSection.append((isVisible: true, modelRow: .spacerRow))
+                    let modelRowsInSection = peerRows(for: peerData)
                     let count = modelRowsInSection.filter { $0.isVisible }.count
                     self.tableView.insertRows(at: IndexSet(integersIn: rowOffset ..< rowOffset + count), withAnimation: .effectFade)
                     self.tableViewModelRowsBySection.insert(modelRowsInSection, at: sectionIndex)
@@ -1643,7 +1651,8 @@ extension TunnelDetailTableViewController: NSTableViewDelegate {
             if field == .persistentKeepAlive {
                 cell.value = tr(format: "tunnelPeerPersistentKeepaliveValue (%@)", peerData[field])
             } else if field == .preSharedKey {
-                cell.value = tr("tunnelPeerPresharedKeyEnabled")
+                let hasPresharedKey = Data(base64Encoded: peerData[field])?.contains { $0 != 0 } == true
+                cell.value = tr(hasPresharedKey ? "tunnelPeerPresharedKeyEnabled" : "tunnelPeerPresharedKeyNotConfigured")
             } else {
                 cell.value = peerData[field]
             }
