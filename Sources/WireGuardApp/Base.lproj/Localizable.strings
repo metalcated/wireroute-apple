@@ -493,6 +493,14 @@
 "macRouterOSRoutesPlaceholder" = "Networks or destinations, separated by commas";
 "macRouterOSKeepalive" = "Keepalive";
 "macRouterOSSeconds" = "seconds";
+"macRouterOSGeneratePresharedKey" = "Generate for this peer";
+"macRouterOSGeneratePresharedKeyHelp" = "WireRoute sets the same key on the router and in the client profile.";
+"macRouterOSExistingPresharedKeyPlaceholder" = "Enter the existing key";
+"macRouterOSExistingPresharedKeyHelp" = "If this peer already uses a pre-shared key, enter that same key.";
+"macRouterOSInvalidPresharedKey" = "Enter a valid WireGuard pre-shared key, or leave it blank if this peer has none.";
+"macRouterOSReviewPresharedKeyNone" = "The client profile will have no pre-shared key.";
+"macRouterOSReviewPresharedKeyGenerated" = "WireRoute will set one new pre-shared key on the router and in the client profile.";
+"macRouterOSReviewPresharedKeyExisting" = "The client profile will use the pre-shared key you entered. The router’s pre-shared key stays the same.";
 "macRouterOSRouteModeSplit" = "Split";
 "macRouterOSRouteModeFull" = "Full";
 "macRouterOSFullRouteAutomatic" = "WireRoute will use the default route for the client address family.";

@@ -11,11 +11,14 @@ final class RouterOSPeerSetupViewController: NSViewController {
 
     private enum SetupValidationError: LocalizedError {
         case duplicateTunnelName(String)
+        case invalidPresharedKey
 
         var errorDescription: String? {
             switch self {
             case .duplicateTunnelName(let name):
                 return tr(format: "macRouterOSDuplicateTunnelName (%@)", name)
+            case .invalidPresharedKey:
+                return tr("macRouterOSInvalidPresharedKey")
             }
         }
     }
@@ -61,9 +64,14 @@ final class RouterOSPeerSetupViewController: NSViewController {
     private let routesTextView = NSTextView()
     private let routeGuidanceView = NSView()
     private let keepaliveField = WireRouteTextField()
+    private let generatePresharedKeyCheckbox = NSButton(
+        checkboxWithTitle: tr("macRouterOSGeneratePresharedKey"), target: nil, action: nil
+    )
+    private let existingPresharedKeyField = WireRouteSecureTextField()
     private let errorLabel = NSTextField(wrappingLabelWithString: "")
     private let reviewButton = WireRouteButton(title: tr("macRouterOSReviewPeer"), target: nil, action: nil)
     private var lastSuggestedClientAddress: String?
+    private var generatedPresharedKey: RouterOSPresharedKey?
 
     init(
         interfaces: [RouterOSWireGuardInterface],
@@ -84,7 +92,7 @@ final class RouterOSPeerSetupViewController: NSViewController {
         clientPrivateKey = privateKey.base64Key
         clientPublicKey = privateKey.publicKey.base64Key
         super.init(nibName: nil, bundle: nil)
-        preferredContentSize = NSSize(width: 700, height: 790)
+        preferredContentSize = NSSize(width: 700, height: 830)
     }
 
     init(
@@ -105,7 +113,7 @@ final class RouterOSPeerSetupViewController: NSViewController {
         clientPrivateKey = privateKey.base64Key
         clientPublicKey = privateKey.publicKey.base64Key
         super.init(nibName: nil, bundle: nil)
-        preferredContentSize = NSSize(width: 700, height: 790)
+        preferredContentSize = NSSize(width: 700, height: 830)
     }
 
     required init?(coder: NSCoder) {
@@ -250,6 +258,10 @@ final class RouterOSPeerSetupViewController: NSViewController {
         }
         endpointPortField.alignment = .right
         keepaliveField.alignment = .right
+        existingPresharedKeyField.controlSize = .large
+        existingPresharedKeyField.font = .systemFont(ofSize: 14)
+        existingPresharedKeyField.placeholderString = tr("macRouterOSExistingPresharedKeyPlaceholder")
+        existingPresharedKeyField.setAccessibilityLabel(tr("tunnelPeerPreSharedKey"))
 
         routesTextView.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
         routesTextView.isRichText = false
@@ -323,7 +335,8 @@ final class RouterOSPeerSetupViewController: NSViewController {
             [label(tr("macRouterOSEndpoint")), endpointStack],
             [label(tr("macRouterOSDNS")), dnsField],
             [label(tr("macRouterOSRoutes")), routeStack],
-            [label(tr("macRouterOSKeepalive")), keepaliveRow]
+            [label(tr("macRouterOSKeepalive")), keepaliveRow],
+            [label(tr("tunnelPeerPreSharedKey")), makePresharedKeyRow()]
         ])
         grid.rowSpacing = 12
         grid.columnSpacing = 15
@@ -341,6 +354,26 @@ final class RouterOSPeerSetupViewController: NSViewController {
             nameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 390)
         ])
         return card
+    }
+
+    private func makePresharedKeyRow() -> NSView {
+        let help = NSTextField(wrappingLabelWithString: tr(
+            isRecovering ? "macRouterOSExistingPresharedKeyHelp" : "macRouterOSGeneratePresharedKeyHelp"
+        ))
+        help.font = .systemFont(ofSize: 11)
+        help.textColor = .secondaryLabelColor
+        help.setContentCompressionResistancePriority(.required, for: .vertical)
+
+        let input: NSView = isRecovering ? existingPresharedKeyField : generatePresharedKeyCheckbox
+        let stack = NSStackView(views: [input, help])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
+        help.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        if isRecovering {
+            input.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        return stack
     }
 
     private func configureRouteGuidanceView() {
@@ -518,6 +551,14 @@ final class RouterOSPeerSetupViewController: NSViewController {
         let interface = try selectedInterface()
         let clientAddress = clientAddressField.stringValue
         let persistentKeepalive = try selectedPersistentKeepalive()
+        let presharedKey: RouterOSPresharedKey?
+        if generatePresharedKeyCheckbox.state == .on {
+            let key = generatedPresharedKey ?? .generate()
+            generatedPresharedKey = key
+            presharedKey = key
+        } else {
+            presharedKey = nil
+        }
         let peerCreation = try RouterOSPeerCreation(
             interfaceName: interface.name,
             name: nameField.stringValue,
@@ -525,7 +566,8 @@ final class RouterOSPeerSetupViewController: NSViewController {
             publicKey: clientPublicKey,
             clientAddress: clientAddress,
             persistentKeepalive: persistentKeepalive,
-            existingPeers: existingPeers
+            existingPeers: existingPeers,
+            presharedKey: presharedKey
         )
         guard !existingTunnelNames.contains(peerCreation.name) else {
             throw SetupValidationError.duplicateTunnelName(peerCreation.name)
@@ -535,7 +577,8 @@ final class RouterOSPeerSetupViewController: NSViewController {
             name: peerCreation.name,
             clientAddress: peerCreation.clientAddress,
             interface: interface,
-            persistentKeepalive: persistentKeepalive
+            persistentKeepalive: persistentKeepalive,
+            presharedKey: presharedKey
         )
         errorLabel.isHidden = true
         return Proposal(peerCreation: peerCreation, clientConfiguration: clientConfiguration)
@@ -552,11 +595,17 @@ final class RouterOSPeerSetupViewController: NSViewController {
         guard !existingTunnelNames.contains(profileName) else {
             throw SetupValidationError.duplicateTunnelName(profileName)
         }
+        let enteredKey = existingPresharedKeyField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let presharedKey = RouterOSPresharedKey(base64Key: enteredKey)
+        guard enteredKey.isEmpty || presharedKey != nil else {
+            throw SetupValidationError.invalidPresharedKey
+        }
         let clientConfiguration = try makeClientConfiguration(
             name: profileName,
             clientAddress: clientAddress,
             interface: interface,
-            persistentKeepalive: try selectedPersistentKeepalive()
+            persistentKeepalive: try selectedPersistentKeepalive(),
+            presharedKey: presharedKey
         )
         errorLabel.isHidden = true
         return RecoveryProposal(peer: peer, clientConfiguration: clientConfiguration)
@@ -582,7 +631,8 @@ final class RouterOSPeerSetupViewController: NSViewController {
         name: String,
         clientAddress: RoutePrefix,
         interface: RouterOSWireGuardInterface,
-        persistentKeepalive: Int
+        persistentKeepalive: Int,
+        presharedKey: RouterOSPresharedKey?
     ) throws -> WireGuardClientConfiguration {
         let allowedIPs: [String]
         if routeModeControl.selectedSegment == 1 {
@@ -604,7 +654,8 @@ final class RouterOSPeerSetupViewController: NSViewController {
             endpointAddress: endpointField.stringValue,
             endpointPort: endpointPort,
             allowedIPs: allowedIPs,
-            persistentKeepalive: persistentKeepalive
+            persistentKeepalive: persistentKeepalive,
+            presharedKey: presharedKey
         )
     }
 
@@ -620,6 +671,10 @@ final class RouterOSPeerSetupViewController: NSViewController {
             proposal.peerCreation.clientAddress.notation,
             "\(proposal.clientConfiguration.endpointAddress):\(proposal.clientConfiguration.endpointPort)",
             proposal.clientConfiguration.allowedIPs.map(\.notation).joined(separator: ", ")
+        )
+        alert.informativeText += "\n\n" + tr(
+            proposal.peerCreation.presharedKey == nil
+                ? "macRouterOSReviewPresharedKeyNone" : "macRouterOSReviewPresharedKeyGenerated"
         )
         alert.addButton(withTitle: tr("macRouterOSAddPeer"))
         alert.addButton(withTitle: tr("macRouterOSBack"))
@@ -644,6 +699,10 @@ final class RouterOSPeerSetupViewController: NSViewController {
             configuration.allowedIPs.map(\.notation).joined(separator: ", "),
             proposal.peer.publicKey,
             clientPublicKey
+        )
+        alert.informativeText += "\n\n" + tr(
+            configuration.presharedKey == nil
+                ? "macRouterOSReviewPresharedKeyNone" : "macRouterOSReviewPresharedKeyExisting"
         )
         alert.addButton(withTitle: tr("macRouterOSRecoverProfileConfirm"))
         alert.addButton(withTitle: tr("macRouterOSBack"))

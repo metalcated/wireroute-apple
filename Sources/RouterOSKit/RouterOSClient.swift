@@ -154,7 +154,7 @@ public struct RouterOSClient<Transport: RouterOSHTTPTransport>: Sendable {
         request.setValue(authorizationHeader, forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(peer.requestPayload)
         do {
-            return try await decodeResponse(for: request)
+            return try await decodeResponse(for: request, includeErrorDetails: peer.presharedKey == nil)
         } catch let error as RouterOSClientError {
             if case .httpStatus(let code, _, _) = error,
                (400 ..< 500).contains(code), code != 408 {
@@ -247,9 +247,16 @@ public struct RouterOSClient<Transport: RouterOSHTTPTransport>: Sendable {
         return request
     }
 
-    private func decodeResponse<Response: Decodable>(for request: URLRequest) async throws -> Response {
+    private func decodeResponse<Response: Decodable>(
+        for request: URLRequest,
+        includeErrorDetails: Bool = true
+    ) async throws -> Response {
         let (data, response) = try await transport.data(for: request)
         guard (200 ..< 300).contains(response.statusCode) else {
+            // RouterOS error details can echo submitted fields, including a pre-shared key.
+            guard includeErrorDetails else {
+                throw RouterOSClientError.httpStatus(code: response.statusCode, message: nil, detail: nil)
+            }
             throw routerError(from: data, response: response)
         }
 

@@ -272,6 +272,30 @@ final class RouterOSClientTests: XCTestCase {
         }
     }
 
+    func testCreateWithPresharedKeyDoesNotExposeRouterErrorDetails() async throws {
+        let key = RouterOSPresharedKey.generate()
+        let response = try JSONSerialization.data(withJSONObject: ["detail": "Rejected \(key.base64Key)"])
+        let transport = StubTransport(data: response, statusCode: 400)
+        let client = try RouterOSClient(
+            baseURL: URL(string: "https://router.example")!,
+            credentials: RouterOSCredentials(username: "writer", password: "secret"),
+            transport: transport
+        )
+        let peer = try RouterOSPeerCreation(
+            interfaceName: "wg-remote", name: "Mac",
+            publicKey: Data(repeating: 8, count: 32).base64EncodedString(),
+            clientAddress: "192.0.2.10/32", presharedKey: key
+        )
+
+        do {
+            _ = try await client.createWireGuardPeer(peer)
+            XCTFail("Expected RouterOS to reject the peer")
+        } catch {
+            XCTAssertEqual(error as? RouterOSClientError, .httpStatus(code: 400, message: nil, detail: nil))
+            XCTAssertFalse(error.localizedDescription.contains(key.base64Key))
+        }
+    }
+
     func testTreatsServerFailureAfterCreateRequestAsUncertainOutcome() async throws {
         let publicKey = Data(repeating: 9, count: 32).base64EncodedString()
         let client = try RouterOSClient(

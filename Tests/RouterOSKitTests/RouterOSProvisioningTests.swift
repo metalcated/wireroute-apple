@@ -58,6 +58,35 @@ final class RouterOSProvisioningTests: XCTestCase {
         )
     }
 
+    func testGeneratedPresharedKeyIsSharedOnlyByRouterPayloadAndClientConfiguration() throws {
+        let key = RouterOSPresharedKey.generate()
+        XCTAssertNotEqual(key, .generate())
+        XCTAssertEqual(Data(base64Encoded: key.base64Key)?.count, 32)
+        XCTAssertFalse(String(reflecting: key).contains(key.base64Key))
+        XCTAssertTrue(key.customMirror.children.isEmpty)
+        XCTAssertNil(RouterOSPresharedKey(base64Key: "not a key"))
+        XCTAssertNil(RouterOSPresharedKey(base64Key: Data(repeating: 0, count: 32).base64EncodedString()))
+
+        let peer = try RouterOSPeerCreation(
+            interfaceName: "wg-remote", name: "Mac", publicKey: clientPublicKey,
+            clientAddress: "192.0.2.10/32", presharedKey: key
+        )
+        let configuration = try WireGuardClientConfiguration(
+            name: peer.name, privateKey: clientPrivateKey, clientAddress: peer.clientAddress.notation,
+            dnsServers: [], serverPublicKey: serverPublicKey, endpointAddress: "vpn.example.com",
+            endpointPort: 51820, allowedIPs: ["192.0.2.0/24"], presharedKey: key
+        )
+
+        let data = try JSONEncoder().encode(peer.requestPayload)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        XCTAssertEqual(body["preshared-key"], key.base64Key)
+        XCTAssertNil(body["private-key"])
+        let sections = configuration.wgQuickConfiguration.components(separatedBy: "[Peer]\n")
+        XCTAssertEqual(sections.count, 2)
+        XCTAssertFalse(sections.first?.contains(key.base64Key) ?? true)
+        XCTAssertTrue(sections.last?.contains("PresharedKey = \(key.base64Key)\n") ?? false)
+    }
+
     func testRejectsDuplicateKeysAndOverlappingAddressesOnSelectedInterface() throws {
         let existingPeer = try makePeer(
             interfaceName: "wg-remote",

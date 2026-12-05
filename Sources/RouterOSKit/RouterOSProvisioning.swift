@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import CryptoKit
 import Foundation
 import Network
 
@@ -330,6 +331,28 @@ public struct RouterOSClientAddressSuggestion: Equatable, Sendable {
     }
 }
 
+public struct RouterOSPresharedKey: Equatable, Sendable, CustomStringConvertible, CustomReflectable {
+    let base64Key: String
+
+    public init?(base64Key: String) {
+        guard RouterOSPeerCreation.isWireGuardKey(base64Key),
+              base64Key != Data(repeating: 0, count: 32).base64EncodedString() else {
+            return nil
+        }
+        self.base64Key = base64Key
+    }
+
+    public static func generate() -> Self {
+        while true {
+            let encoded = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0).base64EncodedString() }
+            if let key = Self(base64Key: encoded) { return key }
+        }
+    }
+
+    public var description: String { "<redacted>" }
+    public var customMirror: Mirror { Mirror(self, unlabeledChildren: [Any]()) }
+}
+
 public struct RouterOSPeerCreation: Equatable, Sendable {
     public static let wireRouteManagedComment = "Managed by WireRoute"
 
@@ -340,6 +363,7 @@ public struct RouterOSPeerCreation: Equatable, Sendable {
     public let clientAddress: RoutePrefix
     public let persistentKeepalive: UInt16
     public let isResponder: Bool
+    public let presharedKey: RouterOSPresharedKey?
 
     public init(
         interfaceName: String,
@@ -349,7 +373,8 @@ public struct RouterOSPeerCreation: Equatable, Sendable {
         clientAddress: String,
         persistentKeepalive: Int = 25,
         isResponder: Bool = true,
-        existingPeers: [RouterOSWireGuardPeer] = []
+        existingPeers: [RouterOSWireGuardPeer] = [],
+        presharedKey: RouterOSPresharedKey? = nil
     ) throws {
         let interfaceName = interfaceName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !interfaceName.isEmpty else {
@@ -395,6 +420,7 @@ public struct RouterOSPeerCreation: Equatable, Sendable {
         self.clientAddress = parsedClientAddress
         self.persistentKeepalive = UInt16(persistentKeepalive)
         self.isResponder = isResponder
+        self.presharedKey = presharedKey
     }
 
     var requestPayload: RouterOSPeerCreateRequest {
@@ -405,7 +431,8 @@ public struct RouterOSPeerCreation: Equatable, Sendable {
             publicKey: publicKey,
             allowedAddress: clientAddress.notation,
             persistentKeepalive: "\(persistentKeepalive)s",
-            responder: isResponder ? "true" : "false"
+            responder: isResponder ? "true" : "false",
+            presharedKey: presharedKey?.base64Key
         )
     }
 
@@ -458,6 +485,7 @@ public struct WireGuardClientConfiguration: Equatable, Sendable {
     public let endpointPort: UInt16
     public let allowedIPs: [RoutePrefix]
     public let persistentKeepalive: UInt16
+    public let presharedKey: RouterOSPresharedKey?
 
     public init(
         name: String,
@@ -468,7 +496,8 @@ public struct WireGuardClientConfiguration: Equatable, Sendable {
         endpointAddress: String,
         endpointPort: Int,
         allowedIPs: [String],
-        persistentKeepalive: Int = 25
+        persistentKeepalive: Int = 25,
+        presharedKey: RouterOSPresharedKey? = nil
     ) throws {
         guard RouterOSPeerCreation.isWireGuardKey(privateKey),
               RouterOSPeerCreation.isWireGuardKey(serverPublicKey) else {
@@ -530,6 +559,7 @@ public struct WireGuardClientConfiguration: Equatable, Sendable {
         self.endpointPort = UInt16(endpointPort)
         self.allowedIPs = parsedAllowedIPs
         self.persistentKeepalive = UInt16(persistentKeepalive)
+        self.presharedKey = presharedKey
     }
 
     public var wgQuickConfiguration: String {
@@ -544,10 +574,15 @@ public struct WireGuardClientConfiguration: Equatable, Sendable {
         let endpoint = endpointAddress.contains(":") && !endpointAddress.hasPrefix("[")
             ? "[\(endpointAddress)]"
             : endpointAddress
-        return (interfaceLines + [
+        var peerLines = [
             "",
             "[Peer]",
-            "PublicKey = \(serverPublicKey)",
+            "PublicKey = \(serverPublicKey)"
+        ]
+        if let presharedKey {
+            peerLines.append("PresharedKey = \(presharedKey.base64Key)")
+        }
+        return (interfaceLines + peerLines + [
             "Endpoint = \(endpoint):\(endpointPort)",
             "AllowedIPs = \(allowedIPs.map(\.notation).joined(separator: ", "))",
             "PersistentKeepalive = \(persistentKeepalive)",
@@ -600,6 +635,7 @@ struct RouterOSPeerCreateRequest: Encodable {
     let allowedAddress: String
     let persistentKeepalive: String
     let responder: String
+    let presharedKey: String?
 
     private enum CodingKeys: String, CodingKey {
         case interfaceName = "interface"
@@ -609,6 +645,7 @@ struct RouterOSPeerCreateRequest: Encodable {
         case allowedAddress = "allowed-address"
         case persistentKeepalive = "persistent-keepalive"
         case responder
+        case presharedKey = "preshared-key"
     }
 }
 
