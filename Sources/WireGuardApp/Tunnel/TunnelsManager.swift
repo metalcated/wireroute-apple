@@ -869,7 +869,7 @@ class TunnelsManager {
     }
 
     func modify(tunnel: TunnelContainer, tunnelConfiguration: TunnelConfiguration,
-                onDemandOption: ActivateOnDemandOption,
+                onDemandOption: ActivateOnDemandOption? = nil,
                 shouldEnsureOnDemandEnabled: Bool = false,
                 completionHandler: @escaping @MainActor @Sendable (TunnelsManagerError?) -> Void) {
         guard !configurationChangeBlocked else {
@@ -891,10 +891,9 @@ class TunnelsManager {
         let previousIsOnDemandEnabled = tunnelProviderManager.isOnDemandEnabled
 
         let automaticProfilesEnabled = automaticProfilePolicy.isEnabled
-        let isIntroducingOnDemandRules = !automaticProfilesEnabled
-            && (tunnelProviderManager.onDemandRules ?? []).isEmpty
-            && onDemandOption != .off
-        if isIntroducingOnDemandRules && tunnel.status != .inactive && tunnel.status != .deactivating {
+        if let onDemandOption, onDemandOption != .off, !automaticProfilesEnabled,
+           (tunnelProviderManager.onDemandRules ?? []).isEmpty,
+           tunnel.status != .inactive, tunnel.status != .deactivating {
             tunnel.onDeactivated = { [weak self] in
                 self?.modify(tunnel: tunnel, tunnelConfiguration: tunnelConfiguration,
                              onDemandOption: onDemandOption, shouldEnsureOnDemandEnabled: true,
@@ -930,14 +929,16 @@ class TunnelsManager {
             }
             replacementProtocolConfiguration = replacement
         }
-        tunnelProviderManager.isEnabled = true
-
-        let isActivatingOnDemand = !tunnelProviderManager.isOnDemandEnabled && shouldEnsureOnDemandEnabled
-        onDemandOption.apply(on: tunnelProviderManager)
-        if shouldEnsureOnDemandEnabled && !automaticProfilesEnabled {
-            tunnelProviderManager.isOnDemandEnabled = true
-        } else if automaticProfilesEnabled {
-            tunnelProviderManager.isOnDemandEnabled = false
+        let isActivatingOnDemand = onDemandOption != nil
+            && !tunnelProviderManager.isOnDemandEnabled && shouldEnsureOnDemandEnabled
+        if let onDemandOption {
+            tunnelProviderManager.isEnabled = true
+            onDemandOption.apply(on: tunnelProviderManager)
+            if shouldEnsureOnDemandEnabled && !automaticProfilesEnabled {
+                tunnelProviderManager.isOnDemandEnabled = true
+            } else if automaticProfilesEnabled {
+                tunnelProviderManager.isOnDemandEnabled = false
+            }
         }
 
         Task { @MainActor [weak self] in

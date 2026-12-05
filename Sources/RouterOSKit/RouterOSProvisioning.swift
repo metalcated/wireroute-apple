@@ -332,11 +332,11 @@ public struct RouterOSClientAddressSuggestion: Equatable, Sendable {
 }
 
 public struct RouterOSPresharedKey: Equatable, Sendable, CustomStringConvertible, CustomReflectable {
-    let base64Key: String
+    public let base64Key: String
 
     public init?(base64Key: String) {
         guard RouterOSPeerCreation.isWireGuardKey(base64Key),
-              base64Key != Data(repeating: 0, count: 32).base64EncodedString() else {
+              !Self.isUnset(base64Key) else {
             return nil
         }
         self.base64Key = base64Key
@@ -351,6 +351,10 @@ public struct RouterOSPresharedKey: Equatable, Sendable, CustomStringConvertible
 
     public var description: String { "<redacted>" }
     public var customMirror: Mirror { Mirror(self, unlabeledChildren: [Any]()) }
+
+    static func isUnset(_ value: String) -> Bool {
+        value.isEmpty || Data(base64Encoded: value) == Data(repeating: 0, count: 32)
+    }
 }
 
 public struct RouterOSPeerCreation: Equatable, Sendable {

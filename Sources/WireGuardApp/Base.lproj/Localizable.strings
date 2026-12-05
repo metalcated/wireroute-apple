@@ -427,6 +427,14 @@
 "macRouterOSContextCopyPublicKey" = "Copy Public Key";
 "macRouterOSContextCopyPrivateKey" = "Copy Client Private Key…";
 "macRouterOSContextReplaceCredentials" = "Replace Peer Credentials…";
+"macRouterOSContextSetUpPresharedKey" = "Set Up Pre-shared Key…";
+"macRouterOSSetUpPresharedKeyConfirm" = "Set Up Key";
+"macRouterOSPresharedKeyReview (%@,%@,%@)" = "WireRoute will set up a matching pre-shared key for the Mac profile ‘%@’ and RouterOS peer ‘%@’ on %@. It will reuse a key already configured on either side or generate one if both sides need it. Keep the profile inactive until setup finishes.";
+"macRouterOSPresharedKeyRequiresOneProfile" = "WireRoute needs exactly one local profile matching this RouterOS peer.";
+"macRouterOSPresharedKeyRequiresInactive" = "Deactivate this profile and pause On-Demand or Automatic Profiles for it before setting up the key. Connect to the router through a separate path.";
+"macRouterOSPresharedKeyUpdating" = "Setting up the pre-shared key…";
+"macRouterOSPresharedKeyConfigured" = "Pre-shared key saved on the Mac and verified on the router. Activate the profile and check for a fresh handshake.";
+"macRouterOSPresharedKeyAlreadyConfigured" = "The Mac profile and the router already have the same pre-shared key.";
 "macRouterOSContextRecoverMissingProfile" = "Recover Missing Profile…";
 "macRouterOSContextResumeCredentialReplacement" = "Resume Credential Replacement…";
 "macRouterOSContextRemovePeer" = "Remove Peer…";

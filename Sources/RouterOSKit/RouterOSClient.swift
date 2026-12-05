@@ -33,6 +33,34 @@ public enum RouterOSClientError: Error, Equatable, LocalizedError, Sendable {
     }
 }
 
+public enum RouterOSPresharedKeySetupError: Error, Equatable, LocalizedError, Sendable {
+    case peerChanged
+    case keyUnavailable
+    case keyConflict
+    case localRollbackFailed
+    case routerUpdateUnconfirmed
+
+    public var errorDescription: String? {
+        switch self {
+        case .peerChanged:
+            return "The RouterOS peer changed or is disabled. Refresh the peer list and try again."
+        case .keyUnavailable:
+            return "WireRoute couldn’t read this peer’s pre-shared key status. Check that the RouterOS account has the sensitive policy."
+        case .keyConflict:
+            return "The router and the Mac profile have different pre-shared keys. Review both configurations before retrying."
+        case .localRollbackFailed:
+            return "The router update failed and WireRoute couldn’t restore the Mac profile. Keep the profile inactive and retry setup."
+        case .routerUpdateUnconfirmed:
+            return "WireRoute saved the key on this Mac but couldn’t confirm the router update. Keep the profile inactive and retry setup to reuse the saved key."
+        }
+    }
+}
+
+public enum RouterOSPresharedKeySetupResult: Equatable, Sendable {
+    case configured
+    case alreadyConfigured
+}
+
 public protocol RouterOSHTTPTransport: Sendable {
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
@@ -191,6 +219,100 @@ public struct RouterOSClient<Transport: RouterOSHTTPTransport>: Sendable {
         }
     }
 
+    public func setUpWireGuardPeerPresharedKey(
+        _ peer: RouterOSWireGuardPeer,
+        localKey: RouterOSPresharedKey?,
+        saveLocalKey: @MainActor @Sendable (RouterOSPresharedKey?, RouterOSPresharedKey?) async throws -> Void
+    ) async throws -> RouterOSPresharedKeySetupResult {
+        if let routerKey = try await readWireGuardPeerPresharedKey(peer) {
+            if let localKey {
+                guard routerKey == localKey else { throw RouterOSPresharedKeySetupError.keyConflict }
+                return .alreadyConfigured
+            }
+            try Task.checkCancellation()
+            try await saveLocalKey(nil, routerKey)
+            return .configured
+        }
+
+        // Save the key first so a retry can reuse it even if the app or the network goes away during PATCH.
+        let key = localKey ?? .generate()
+        try Task.checkCancellation()
+        try await saveLocalKey(localKey, key)
+        do {
+            try await installWireGuardPeerPresharedKey(key, on: peer)
+        } catch RouterOSPresharedKeySetupError.routerUpdateUnconfirmed {
+            throw RouterOSPresharedKeySetupError.routerUpdateUnconfirmed
+        } catch {
+            if localKey == nil {
+                do {
+                    try await saveLocalKey(key, nil)
+                } catch {
+                    throw RouterOSPresharedKeySetupError.localRollbackFailed
+                }
+            }
+            throw error
+        }
+        return .configured
+    }
+
+    private func installWireGuardPeerPresharedKey(
+        _ key: RouterOSPresharedKey,
+        on peer: RouterOSWireGuardPeer
+    ) async throws {
+        // Recheck after the local save so a change made while it was saving is detected.
+        if let routerKey = try await readWireGuardPeerPresharedKey(peer) {
+            guard routerKey == key else { throw RouterOSPresharedKeySetupError.keyConflict }
+            return
+        }
+        let request = try peerMutationRequest(
+            peerID: peer.id,
+            method: "PATCH",
+            body: RouterOSPeerPresharedKeyUpdateRequest(presharedKey: key.base64Key)
+        )
+        try Task.checkCancellation()
+        let response = try? await transport.data(for: request)
+        if let status = response?.1.statusCode, (400 ..< 500).contains(status), status != 408 {
+            throw RouterOSClientError.httpStatus(code: status, message: nil, detail: nil)
+        }
+        // A request may have been applied even if its response never arrived.
+        guard (try? await readWireGuardPeerPresharedKey(peer)) == key else {
+            throw RouterOSPresharedKeySetupError.routerUpdateUnconfirmed
+        }
+    }
+
+    private func readWireGuardPeerPresharedKey(_ peer: RouterOSWireGuardPeer) async throws -> RouterOSPresharedKey? {
+        var request = try peerMutationRequest(
+            peerID: peer.id,
+            method: "GET",
+            body: Optional<RouterOSPeerPresharedKeyUpdateRequest>.none
+        )
+        guard let url = request.url,
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw RouterOSClientError.invalidBaseURL
+        }
+        components.queryItems = [
+            URLQueryItem(name: ".proplist", value: ".id,interface,public-key,disabled,dynamic,preshared-key")
+        ]
+        request.url = components.url
+        let response: RouterOSPeerPresharedKeyResponse = try await decodeResponse(
+            for: request, includeErrorDetails: false
+        )
+        guard response.peer.id == peer.id,
+              response.peer.publicKey == peer.publicKey,
+              response.peer.interfaceName == peer.interfaceName,
+              !response.peer.isDisabled, !response.peer.isDynamic else {
+            throw RouterOSPresharedKeySetupError.peerChanged
+        }
+        guard let value = response.presharedKey else {
+            throw RouterOSPresharedKeySetupError.keyUnavailable
+        }
+        if RouterOSPresharedKey.isUnset(value) { return nil }
+        guard let key = RouterOSPresharedKey(base64Key: value) else {
+            throw RouterOSPresharedKeySetupError.keyUnavailable
+        }
+        return key
+    }
+
     public func removeWireGuardPeer(_ peer: RouterOSWireGuardPeer) async throws {
         let request = try peerMutationRequest(
             peerID: peer.id,
@@ -301,5 +423,28 @@ private struct RouterOSPeerPublicKeyUpdateRequest: Encodable {
 
     private enum CodingKeys: String, CodingKey {
         case publicKey = "public-key"
+    }
+}
+
+private struct RouterOSPeerPresharedKeyUpdateRequest: Encodable {
+    let presharedKey: String
+
+    private enum CodingKeys: String, CodingKey {
+        case presharedKey = "preshared-key"
+    }
+}
+
+private struct RouterOSPeerPresharedKeyResponse: Decodable {
+    let peer: RouterOSWireGuardPeer
+    let presharedKey: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case presharedKey = "preshared-key"
+    }
+
+    init(from decoder: Decoder) throws {
+        peer = try RouterOSWireGuardPeer(from: decoder)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        presharedKey = try? container.decode(String.self, forKey: .presharedKey)
     }
 }

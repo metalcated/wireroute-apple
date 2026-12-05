@@ -917,6 +917,12 @@ final class RouterOSManagerViewController: NSViewController {
         menu.addItem(privateKeyItem)
         menu.addItem(.separator())
 
+        let presharedKeyItem = menuItem(
+            title: tr("macRouterOSContextSetUpPresharedKey"),
+            action: #selector(setUpContextPeerPresharedKey)
+        )
+        presharedKeyItem.isEnabled = hasLocalConfiguration && !hasRecovery && !peer.isDisabled && !peer.isDynamic
+        menu.addItem(presharedKeyItem)
         let credentialActionLocalizationKey: String
         if hasRecovery {
             credentialActionLocalizationKey = "macRouterOSContextResumeCredentialReplacement"
@@ -984,6 +990,145 @@ final class RouterOSManagerViewController: NSViewController {
                 .tunnelConfiguration?.interface.privateKey.base64Key else { return }
         PrivateDataConfirmation.confirmAccess(to: tr("macRouterOSCopyPrivateKeyAuthentication")) { [weak self] in
             self?.confirmCopyPrivateKey(privateKey)
+        }
+    }
+
+    @objc private func setUpContextPeerPresharedKey() {
+        guard !isBusy, let peer = contextPeer, let context = connectedContext,
+              let window = view.window else { return }
+        let matchingProfiles = tunnelsManager.mapTunnels { $0 }.filter {
+            $0.tunnelConfiguration?.interface.privateKey.publicKey.base64Key == peer.publicKey
+        }
+        guard matchingProfiles.count == 1, let tunnel = matchingProfiles.first,
+              let configuration = tunnel.tunnelConfiguration else {
+            showError(tr("macRouterOSPresharedKeyRequiresOneProfile"))
+            return
+        }
+        guard canEditPresharedKey(for: tunnel) else {
+            showError(tr("macRouterOSPresharedKeyRequiresInactive"))
+            return
+        }
+
+        let alert = NSAlert()
+        alert.messageText = tr("macRouterOSContextSetUpPresharedKey")
+        alert.informativeText = tr(
+            format: "macRouterOSPresharedKeyReview (%@,%@,%@)",
+            tunnel.name, displayName(for: peer), peer.interfaceName
+        )
+        alert.addButton(withTitle: tr("macRouterOSSetUpPresharedKeyConfirm"))
+        alert.addButton(withTitle: tr("macRouterOSCancel"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            self?.setUpPresharedKey(for: peer, tunnel: tunnel, configuration: configuration, context: context)
+        }
+    }
+
+    private func setUpPresharedKey(
+        for peer: RouterOSWireGuardPeer,
+        tunnel: TunnelContainer,
+        configuration: TunnelConfiguration,
+        context: ConnectedContext
+    ) {
+        guard !isBusy, connectedContext?.connectionID == context.connectionID,
+              connectedContext?.baseURL == context.baseURL else { return }
+        messageLabel.stringValue = tr("macRouterOSPresharedKeyUpdating")
+        messageLabel.textColor = .secondaryLabelColor
+        setConnecting(true)
+        connectionTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let client = try RouterOSClient(
+                    baseURL: context.baseURL,
+                    credentials: context.credentials,
+                    trustedCertificate: context.trustedCertificate
+                )
+                let currentInterfaces = try await client.wireGuardInterfaces()
+                try RouterOSExistingPeerImportValidator.validate(
+                    peer: peer,
+                    interfaces: currentInterfaces,
+                    clientPublicKey: configuration.interface.privateKey.publicKey.base64Key,
+                    clientAddresses: configuration.interface.addresses.map(\.stringRepresentation),
+                    serverPublicKeys: configuration.peers.map { $0.publicKey.base64Key }
+                )
+                guard tunnel.tunnelConfiguration == configuration else {
+                    throw TunnelsManagerError.vpnConfigurationBusy
+                }
+                guard canEditPresharedKey(for: tunnel) else {
+                    showError(tr("macRouterOSPresharedKeyRequiresInactive"))
+                    return
+                }
+                let localKey = configuration.peers.first?.preSharedKey.flatMap {
+                    RouterOSPresharedKey(base64Key: $0.base64Key)
+                }
+                let result = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: localKey) { expectedKey, newKey in
+                    try await self.savePresharedKey(
+                        newKey, replacing: expectedKey, in: tunnel, originalConfiguration: configuration
+                    )
+                }
+                messageLabel.stringValue = tr(result == .configured
+                    ? "macRouterOSPresharedKeyConfigured"
+                    : "macRouterOSPresharedKeyAlreadyConfigured")
+                messageLabel.textColor = .systemGreen
+                setConnecting(false)
+            } catch let error as TunnelsManagerError {
+                showError(error.alertText.message)
+            } catch {
+                showError(error.localizedDescription)
+            }
+        }
+    }
+
+    private func canEditPresharedKey(for tunnel: TunnelContainer) -> Bool {
+        guard tunnelsManager.index(of: tunnel) != nil, tunnel.isTunnelAvailableToUser,
+              tunnel.status == .inactive, !tunnel.isActivateOnDemandEnabled else { return false }
+        let policy = tunnelsManager.automaticProfilePolicy
+        guard policy.isEnabled else { return true }
+        let profileID = tunnel.activityProfileIdentifier
+        let routedTargets = [policy.otherWiFiTarget, policy.cellularTarget, policy.ethernetTarget]
+            + policy.wiFiAssignments.map(\.target)
+        return policy.defaultProfile?.id != profileID && !routedTargets.contains {
+            if case .profile(let profile) = $0 { return profile.id == profileID }
+            return false
+        }
+    }
+
+    private func savePresharedKey(
+        _ key: RouterOSPresharedKey?,
+        replacing expectedKey: RouterOSPresharedKey?,
+        in tunnel: TunnelContainer,
+        originalConfiguration: TunnelConfiguration
+    ) async throws {
+        guard canEditPresharedKey(for: tunnel),
+              let configuration = tunnel.tunnelConfiguration,
+              var clientPeer = configuration.peers.first,
+              configuration.peers.count == 1,
+              clientPeer.preSharedKey.flatMap({ RouterOSPresharedKey(base64Key: $0.base64Key) }) == expectedKey else {
+            throw TunnelsManagerError.vpnConfigurationBusy
+        }
+        // Check the rest of the profile before changing it or restoring its previous key.
+        clientPeer.preSharedKey = originalConfiguration.peers.first?.preSharedKey
+        guard TunnelConfiguration(name: configuration.name, interface: configuration.interface, peers: [clientPeer])
+                == originalConfiguration else {
+            throw TunnelsManagerError.vpnConfigurationBusy
+        }
+        guard key != expectedKey else { return }
+        if let key {
+            guard let convertedKey = PreSharedKey(base64Key: key.base64Key) else {
+                throw RouterOSProvisioningError.invalidKey
+            }
+            clientPeer.preSharedKey = convertedKey
+        }
+        let updatedConfiguration = TunnelConfiguration(
+            name: configuration.name, interface: configuration.interface, peers: [clientPeer]
+        )
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            tunnelsManager.modify(tunnel: tunnel, tunnelConfiguration: updatedConfiguration) { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
         }
     }
 

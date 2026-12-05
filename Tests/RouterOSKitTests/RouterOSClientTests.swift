@@ -426,6 +426,169 @@ final class RouterOSClientTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSetsUpPresharedKeyAndOnlyPatchesTheKey() async throws {
+        let (client, transport) = try makePresharedKeySetup()
+        let peer = try makePresharedKeyTestPeer()
+        var localKey: RouterOSPresharedKey?
+
+        let result = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { expected, replacement in
+            XCTAssertEqual(localKey, expected)
+            localKey = replacement
+        }
+        let key = try XCTUnwrap(localKey)
+        let requests = await transport.requests
+        let patch = try XCTUnwrap(requests.first { $0.httpMethod == "PATCH" })
+        let body = try XCTUnwrap(patch.httpBody)
+        XCTAssertEqual(result, .configured)
+        XCTAssertEqual(requests.map(\.httpMethod), ["GET", "GET", "PATCH", "GET"])
+        XCTAssertEqual(patch.url?.absoluteString, "https://router.example/rest/interface/wireguard/peers/*A")
+        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: body), ["preshared-key": key.base64Key])
+        XCTAssertTrue(requests[0].url?.query?.contains("preshared-key") == true)
+    }
+
+    @MainActor
+    func testRejectedPresharedKeyWriteRestoresLocalProfileAndRedactsError() async throws {
+        let (client, _) = try makePresharedKeySetup(behavior: .reject)
+        let peer = try makePresharedKeyTestPeer()
+        var localKey: RouterOSPresharedKey?
+        var numberOfSaves = 0
+
+        do {
+            _ = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { expected, replacement in
+                XCTAssertEqual(localKey, expected)
+                localKey = replacement
+                numberOfSaves += 1
+            }
+            XCTFail("Expected the rejected write to fail")
+        } catch let error as RouterOSClientError {
+            XCTAssertEqual(error, .httpStatus(code: 403, message: nil, detail: nil))
+        }
+        XCTAssertNil(localKey)
+        XCTAssertEqual(numberOfSaves, 2)
+    }
+
+    @MainActor
+    func testUnconfirmedPresharedKeyWriteRetriesWithSavedKey() async throws {
+        let (client, transport) = try makePresharedKeySetup(behavior: .timeoutOnce)
+        let peer = try makePresharedKeyTestPeer()
+        var localKey: RouterOSPresharedKey?
+
+        do {
+            _ = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { expected, replacement in
+                XCTAssertNil(expected)
+                localKey = replacement
+            }
+            XCTFail("Expected an unconfirmed write")
+        } catch let error as RouterOSPresharedKeySetupError {
+            XCTAssertEqual(error, .routerUpdateUnconfirmed)
+        }
+        let savedKey = try XCTUnwrap(localKey)
+        let result = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: savedKey) { expected, replacement in
+            XCTAssertEqual(expected, savedKey)
+            XCTAssertEqual(replacement, savedKey)
+        }
+        let requests = await transport.requests
+        let patches = requests.filter { $0.httpMethod == "PATCH" }
+        XCTAssertEqual(result, .configured)
+        XCTAssertEqual(patches.count, 2)
+        XCTAssertEqual(patches.first?.httpBody, patches.last?.httpBody)
+    }
+
+    @MainActor
+    func testExistingRouterPresharedKeyIsReusedAndConflictingKeyIsPreserved() async throws {
+        let routerKey = RouterOSPresharedKey.generate()
+        let (client, transport) = try makePresharedKeySetup(routerKey: routerKey.base64Key)
+        let peer = try makePresharedKeyTestPeer()
+        var localKey: RouterOSPresharedKey?
+
+        let installed = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { expected, replacement in
+            XCTAssertNil(expected)
+            localKey = replacement
+        }
+        XCTAssertEqual(installed, .configured)
+        XCTAssertEqual(localKey, routerKey)
+        let repeated = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: localKey) { _, _ in
+            XCTFail("Existing matching key requires no save")
+        }
+        XCTAssertEqual(repeated, .alreadyConfigured)
+        do {
+            _ = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: .generate()) { _, _ in
+                XCTFail("Conflicting keys require explicit review")
+            }
+            XCTFail("Expected different keys to be rejected")
+        } catch let error as RouterOSPresharedKeySetupError {
+            XCTAssertEqual(error, .keyConflict)
+        }
+        let requests = await transport.requests
+        XCTAssertEqual(requests.map(\.httpMethod), ["GET", "GET", "GET"])
+    }
+
+    @MainActor
+    func testUnreadableRouterPresharedKeyPreventsAnyUpdate() async throws {
+        let (client, transport) = try makePresharedKeySetup(routerKey: nil)
+        let peer = try makePresharedKeyTestPeer()
+        do {
+            _ = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { _, _ in
+                XCTFail("Unreadable router key requires no save")
+            }
+            XCTFail("Expected a missing sensitive field to block setup")
+        } catch let error as RouterOSPresharedKeySetupError {
+            XCTAssertEqual(error, .keyUnavailable)
+        }
+        let requests = await transport.requests
+        XCTAssertEqual(requests.map(\.httpMethod), ["GET"])
+    }
+
+    @MainActor
+    func testPresharedKeySetupStopsBeforeWriteIfLocalSaveFails() async throws {
+        let (client, transport) = try makePresharedKeySetup()
+        let peer = try makePresharedKeyTestPeer()
+        do {
+            _ = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { _, _ in
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            XCTFail("Expected the local save failure")
+        } catch let error as CocoaError {
+            XCTAssertEqual(error.code, .fileWriteNoPermission)
+        }
+        let requests = await transport.requests
+        XCTAssertEqual(requests.map(\.httpMethod), ["GET"])
+    }
+
+    @MainActor
+    func testPresharedKeySetupStopsIfPeerPublicKeyChanged() async throws {
+        let (client, transport) = try makePresharedKeySetup()
+        let peer = try makePeer(id: "*A", publicKey: "stale-public-key=")
+        do {
+            _ = try await client.setUpWireGuardPeerPresharedKey(peer, localKey: nil) { _, _ in
+                XCTFail("A changed peer requires no save")
+            }
+            XCTFail("Expected the changed peer to block setup")
+        } catch let error as RouterOSPresharedKeySetupError {
+            XCTAssertEqual(error, .peerChanged)
+        }
+        let requests = await transport.requests
+        XCTAssertEqual(requests.map(\.httpMethod), ["GET"])
+    }
+
+    private func makePresharedKeySetup(
+        routerKey: String? = "",
+        behavior: PresharedKeyTransport.PatchBehavior = .apply
+    ) throws -> (RouterOSClient<PresharedKeyTransport>, PresharedKeyTransport) {
+        let transport = PresharedKeyTransport(key: routerKey, behavior: behavior)
+        let client = try RouterOSClient(
+            baseURL: URL(string: "https://router.example")!,
+            credentials: RouterOSCredentials(username: "operator", password: "secret"),
+            transport: transport
+        )
+        return (client, transport)
+    }
+
+    private func makePresharedKeyTestPeer() throws -> RouterOSWireGuardPeer {
+        try makePeer(id: "*A", publicKey: "client-public-key=")
+    }
+
     private func makePeer(id: String, publicKey: String) throws -> RouterOSWireGuardPeer {
         let data = Data("""
         {
@@ -437,6 +600,51 @@ final class RouterOSClientTests: XCTestCase {
         }
         """.utf8)
         return try JSONDecoder().decode(RouterOSWireGuardPeer.self, from: data)
+    }
+}
+
+private actor PresharedKeyTransport: RouterOSHTTPTransport {
+    enum PatchBehavior {
+        case apply
+        case reject
+        case timeoutOnce
+    }
+
+    private var key: String?
+    private var behavior: PatchBehavior
+    private var failNextRead = false
+    private(set) var requests = [URLRequest]()
+
+    init(key: String?, behavior: PatchBehavior) {
+        self.key = key
+        self.behavior = behavior
+    }
+
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        requests.append(request)
+        var status = 200
+        var fields = [".id": "*A", "interface": "wg-remote", "public-key": "client-public-key="]
+        if request.httpMethod == "PATCH" {
+            let body = try XCTUnwrap(request.httpBody)
+            let supplied = try JSONDecoder().decode([String: String].self, from: body)["preshared-key"]
+            switch behavior {
+            case .apply:
+                key = supplied
+            case .reject:
+                status = 403
+                fields["detail"] = supplied
+            case .timeoutOnce:
+                behavior = .apply
+                failNextRead = true
+                throw URLError(.timedOut)
+            }
+        } else if failNextRead {
+            failNextRead = false
+            throw URLError(.timedOut)
+        }
+        fields["preshared-key"] = key
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        return (try JSONEncoder().encode(fields), response)
     }
 }
 
