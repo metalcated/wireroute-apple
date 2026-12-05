@@ -78,7 +78,7 @@ private final class WireRouteActivityChartView: UIView {
         path.stroke()
 
         guard values.count > 1 else { return }
-        let fillPath = path.copy() as! UIBezierPath
+        let fillPath = UIBezierPath(cgPath: path.cgPath)
         fillPath.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
         fillPath.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         fillPath.close()

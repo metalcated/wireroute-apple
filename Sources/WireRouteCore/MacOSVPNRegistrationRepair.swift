@@ -175,7 +175,12 @@ enum MacOSVPNRegistrationRepair {
             self.proto = freshProtocol(from: proto)
             name = manager.localizedDescription
             onDemand = manager.isOnDemandEnabled
-            rules = manager.onDemandRules?.map { $0.copy() as! NEOnDemandRule }
+            rules = try manager.onDemandRules?.map { rule in
+                guard let copy = rule.copy() as? NEOnDemandRule else {
+                    throw Failure.unavailable
+                }
+                return copy
+            }
         }
 
         func apply(to manager: NETunnelProviderManager, staged: Bool) {

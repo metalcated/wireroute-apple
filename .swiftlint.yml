@@ -1,3 +1,7 @@
+excluded:
+ - .build
+analyzer_rules:
+ - unused_import
 disabled_rules:
  - line_length
  - trailing_whitespace
@@ -19,7 +23,6 @@ opt_in_rules:
  - redundant_type_annotation
  - toggle_bool
  - unneeded_parentheses_in_closure_argument
- - unused_import
  - trailing_closure
 identifier_name:
   min_length:

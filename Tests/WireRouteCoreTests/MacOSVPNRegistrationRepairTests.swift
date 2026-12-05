@@ -62,11 +62,31 @@ final class MacOSVPNRegistrationRepairTests: XCTestCase {
             let replacement = try await Repair.repair(original, providerID: providerID, ownerUID: uid, store: fixture.store)
             XCTAssertTrue(settings.matches(replacement))
             XCTAssertTrue(replacement.isEnabled)
+            XCTAssertTrue(replacement.onDemandRules?.first is NEOnDemandRuleConnect)
+            XCTAssertEqual(replacement.onDemandRules?.first?.ssidMatch, ["Test network"])
+            XCTAssertTrue(replacement.onDemandRules?.last is NEOnDemandRuleDisconnect)
             XCTAssertFalse(Repair.isStaged(replacement))
             XCTAssertEqual(fixture.saved.count, 1)
             XCTAssertFalse(fixture.contains(original))
             XCTAssertEqual(fixture.events, ["load-original", "list", "save-staged", "load-replacement",
                                            "load-original", "remove-original", "save-final", "load-replacement"])
+        }
+    }
+
+    func testUncopyableOnDemandRuleStopsRepairBeforeWriting() async throws {
+        let original = profile()
+        original.onDemandRules = [UncopyableRule()]
+        let fixture = Fixture(original)
+
+        do {
+            _ = try await Repair.repair(original, providerID: providerID, ownerUID: uid, store: fixture.store)
+            XCTFail("Expected repair to stop when an On-Demand rule cannot be copied")
+        } catch Repair.Failure.unavailable {
+            XCTAssertEqual(fixture.events, ["load-original"])
+            XCTAssertTrue(fixture.contains(original))
+            XCTAssertTrue(original.isEnabled)
+        } catch {
+            XCTFail("Unexpected failure: \(error)")
         }
     }
 
@@ -225,6 +245,10 @@ final class MacOSVPNRegistrationRepairTests: XCTestCase {
     private func expectFailure(_ action: () async throws -> NETunnelProviderManager) async {
         do { _ = try await action(); XCTFail("Expected repair to stop") }
         catch { /* Failure must leave safe persisted state, asserted by each caller. */ }
+    }
+
+    private final class UncopyableRule: NEOnDemandRuleConnect {
+        override func copy(with zone: NSZone? = nil) -> Any { NSObject() }
     }
 
     /// In-memory preference store: never calls any system save/load/remove API.
