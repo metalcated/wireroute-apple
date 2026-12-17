@@ -2,26 +2,26 @@
 // Copyright © 2018-2023 WireGuard LLC. All Rights Reserved.
 
 import UIKit
-import os.log
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
-
-    var window: UIWindow?
-    var mainVC: MainViewController?
-    var isLaunchedForSpecificAction = false
-
-    func application(_ application: UIApplication, willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+@MainActor
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         Logger.configureGlobal(tagged: "APP", withFilePath: FileManager.logFileURL?.path)
-
-        if let launchOptions = launchOptions {
-            if launchOptions[.url] != nil || launchOptions[.shortcutItem] != nil {
-                isLaunchedForSpecificAction = true
-            }
-        }
-
         WireRouteAppearance.applyStoredPreference()
-        let window = UIWindow(frame: UIScreen.main.bounds)
+        return true
+    }
+}
+
+@MainActor
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    private var mainVC: MainViewController? { window?.rootViewController as? MainViewController }
+    private static let restorationType = "com.gnet.wireroute.navigation"
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: windowScene)
         window.overrideUserInterfaceStyle = WireRouteAppearance.preferredUserInterfaceStyle
         window.backgroundColor = WireRouteAppearance.background
         window.tintColor = WireRouteAppearance.signalBlue
@@ -31,12 +31,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         window.rootViewController = mainVC
         window.makeKeyAndVisible()
 
-        self.mainVC = mainVC
-
-        return true
+        // An explicit launch action takes precedence over restoring the last screen.
+        if !connectionOptions.urlContexts.isEmpty {
+            openFiles(connectionOptions.urlContexts)
+        } else if let shortcut = connectionOptions.shortcutItem {
+            _ = performShortcut(shortcut)
+        } else if let activity = session.stateRestorationActivity, activity.activityType == Self.restorationType, restoresNavigation {
+            if let tab = activity.userInfo?["tab"] as? Int, mainVC.viewControllers?.indices.contains(tab) == true {
+                mainVC.selectedIndex = tab
+            }
+            if let name = activity.userInfo?["tunnel"] as? String {
+                mainVC.showTunnelDetailForTunnel(named: name, animated: false, shouldToggleStatus: false)
+            }
+        }
     }
 
-    @MainActor
     func applyAppearance(_ appearance: WireRouteAppearanceStyle) {
         guard appearance != WireRouteAppearance.style, let window else { return }
 
@@ -50,36 +59,40 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let replacement = MainViewController(tunnelsManager: tunnelsManager)
         replacement.selectedIndex = selectedTab
         window.rootViewController = replacement
-        mainVC = replacement
     }
 
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        mainVC?.importFromDisposableFile(url: url)
-        return true
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        openFiles(URLContexts)
     }
 
-    func applicationDidBecomeActive(_ application: UIApplication) {
+    private func openFiles(_ contexts: Set<UIOpenURLContext>) {
+        // The app declares LSSupportsOpeningDocumentsInPlace = NO. Only hand
+        // disposable copies to the importer, which removes them after import.
+        let urls = contexts.filter { $0.url.isFileURL && !$0.options.openInPlace }.map(\.url)
+        guard !urls.isEmpty else { return }
+        mainVC?.importFromDisposableFiles(urls: urls)
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
         mainVC?.refreshTunnelConnectionStatuses()
     }
 
-    func applicationWillResignActive(_ application: UIApplication) {
+    func sceneWillResignActive(_ scene: UIScene) {
         guard let allTunnelNames = mainVC?.allTunnelNames() else { return }
-        application.shortcutItems = QuickActionItem.createItems(allTunnelNames: allTunnelNames)
+        UIApplication.shared.shortcutItems = QuickActionItem.createItems(allTunnelNames: allTunnelNames)
     }
 
-    func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
-        guard shortcutItem.type == QuickActionItem.type else {
-            completionHandler(false)
-            return
-        }
-        let tunnelName = shortcutItem.localizedTitle
-        mainVC?.showTunnelDetailForTunnel(named: tunnelName, animated: false, shouldToggleStatus: true)
-        completionHandler(true)
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(performShortcut(shortcutItem))
     }
-}
 
-extension AppDelegate {
-    func application(_ application: UIApplication, shouldSaveApplicationState coder: NSCoder) -> Bool {
+    private func performShortcut(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
+        guard shortcutItem.type == QuickActionItem.type, let mainVC else { return false }
+        mainVC.showTunnelDetailForTunnel(named: shortcutItem.localizedTitle, animated: false, shouldToggleStatus: true)
+        return true
+    }
+
+    private var restoresNavigation: Bool {
 #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--app-store-screenshots") {
             return false
@@ -88,28 +101,14 @@ extension AppDelegate {
         return true
     }
 
-    func application(_ application: UIApplication, shouldRestoreApplicationState coder: NSCoder) -> Bool {
-#if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--app-store-screenshots") {
-            return false
+    func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
+        guard restoresNavigation, let mainVC else { return nil }
+        let activity = NSUserActivity(activityType: Self.restorationType)
+        activity.isEligibleForHandoff = false
+        activity.userInfo = ["tab": mainVC.selectedIndex]
+        if let name = mainVC.displayedTunnelName {
+            activity.addUserInfoEntries(from: ["tunnel": name])
         }
-#endif
-        return !self.isLaunchedForSpecificAction
-    }
-
-    func application(_ application: UIApplication, viewControllerWithRestorationIdentifierPath identifierComponents: [String], coder: NSCoder) -> UIViewController? {
-        guard let vcIdentifier = identifierComponents.last else { return nil }
-        if vcIdentifier.hasPrefix("TunnelDetailVC:") {
-            let tunnelName = String(vcIdentifier.suffix(vcIdentifier.count - "TunnelDetailVC:".count))
-            if let tunnelsManager = mainVC?.tunnelsManager {
-                if let tunnel = tunnelsManager.tunnel(named: tunnelName) {
-                    return TunnelDetailTableViewController(tunnelsManager: tunnelsManager, tunnel: tunnel)
-                }
-            } else {
-                // Show it when tunnelsManager is available
-                mainVC?.showTunnelDetailForTunnel(named: tunnelName, animated: false, shouldToggleStatus: false)
-            }
-        }
-        return nil
+        return activity
     }
 }

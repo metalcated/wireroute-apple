@@ -472,8 +472,9 @@ class SettingsTableViewController: UITableViewController {
             UIAction(
                 title: appearance.localizedTitle,
                 state: appearance == selectedAppearance ? .on : .off
-            ) { _ in
-                (UIApplication.shared.delegate as? AppDelegate)?.applyAppearance(appearance)
+            ) { [weak self] _ in
+                let sceneDelegate = self?.viewIfLoaded?.window?.windowScene?.delegate as? SceneDelegate
+                sceneDelegate?.applyAppearance(appearance)
             }
         })
         cell.actionButton.showsMenuAsPrimaryAction = true

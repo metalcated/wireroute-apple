@@ -2337,6 +2337,15 @@ class MainViewController: UITabBarController {
     func allTunnelNames() -> [String]? {
         tunnelsManager?.mapTunnels { $0.name }
     }
+
+    var displayedTunnelName: String? {
+        guard selectedViewController === profilesViewController else { return nil }
+        var visible = profilesViewController.viewControllers.last
+        while let navigation = visible as? UINavigationController {
+            visible = navigation.topViewController
+        }
+        return (visible as? TunnelDetailTableViewController)?.tunnel.name
+    }
 }
 
 extension MainViewController: UITabBarControllerDelegate {
@@ -2392,15 +2401,17 @@ extension MainViewController {
         }
     }
 
-    func importFromDisposableFile(url: URL) {
+    func importFromDisposableFiles(urls: [URL]) {
         let importFromFileBlock: (TunnelsManager) -> Void = { [weak self] tunnelsManager in
             TunnelImporter.importFromFile(
-                urls: [url],
+                urls: urls,
                 into: tunnelsManager,
                 sourceVC: self,
                 errorPresenterType: ErrorPresenter.self
             ) {
-                _ = FileManager.deleteFile(at: url)
+                for url in urls {
+                    _ = FileManager.deleteFile(at: url)
+                }
             }
         }
         if let tunnelsManager {
