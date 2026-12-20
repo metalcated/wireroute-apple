@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import NetworkExtension
 import XCTest
 @testable import WireRouteCore
 
@@ -10,6 +11,59 @@ final class AutomaticProfilePolicyTests: XCTestCase {
     private var homeProfile: AutomaticProfileReference { .init(id: home, name: "Home") }
     private var mobileProfile: AutomaticProfileReference { .init(id: mobile, name: "Mobile") }
     private var officeProfile: AutomaticProfileReference { .init(id: office, name: "Office") }
+
+    func testEditorKeepsMissingTargetsAndPrefersTheInstalledNameOnce() {
+        let policy = AutomaticProfilePolicy(
+            defaultProfile: homeProfile, cellularTarget: .profile(mobileProfile),
+            ethernetTarget: .profile(officeProfile),
+            wiFiAssignments: [.init(ssid: "Work", target: .profile(officeProfile))]
+        )
+        let renamed = AutomaticProfileReference(id: home, name: "Renamed")
+        XCTAssertEqual(policy.editorProfiles(available: [renamed, renamed]), [renamed, mobileProfile, officeProfile])
+    }
+
+    func testSharedInterfaceKeyPreservesTheSavedRegistrationAfterRenameAndReorder() throws {
+        let original = InstalledProfileIdentity(
+            profile: .init(id: home, name: "Renamed"), keychainReference: Data([1])
+        )
+        let copy = InstalledProfileIdentity(profile: homeProfile, keychainReference: Data([2]))
+        let other = InstalledProfileIdentity(profile: officeProfile, keychainReference: Data([3]))
+        let snapshot = AutomaticProfileRuntimeSnapshot(
+            policy: .init(isEnabled: true, defaultProfile: homeProfile),
+            profiles: [.init(profile: homeProfile, keychainReference: Data([1]))]
+        )
+        let repairs = InstalledProfileIdentity.repairs(for: [copy, original, other], snapshot: snapshot)
+        let copyID = try XCTUnwrap(repairs[0])
+        XCTAssertNotEqual(copyID, home)
+        XCTAssertNotEqual(copyID, office)
+        XCTAssertEqual(repairs.count, 1)
+        XCTAssertEqual(InstalledProfileIdentity.repairs(for: [other, original, copy], snapshot: snapshot), [2: copyID])
+        let repaired = InstalledProfileIdentity(profile: .init(id: copyID, name: "Home"), keychainReference: Data([2]))
+        XCTAssertTrue(InstalledProfileIdentity.repairs(for: [repaired, original, other], snapshot: snapshot).isEmpty)
+        let profiles = try [repaired, original, other].map {
+            AutomaticProfileRuntimeProfile(profile: $0.profile, keychainReference: try XCTUnwrap($0.keychainReference))
+        }
+        let updated = try AutomaticProfileRuntimeSnapshot(policy: snapshot.policy, profiles: profiles).validated()
+        XCTAssertEqual(updated.profile(withID: copyID)?.keychainReference, Data([2]))
+        XCTAssertEqual(updated.profile(withID: home)?.keychainReference, Data([1]))
+    }
+
+    func testSharedKeyWithoutRuntimeSnapshotRespectsSavedNameOrLeavesMissingRuleUnavailable() {
+        let first = InstalledProfileIdentity(profile: .init(id: home, name: "A"), keychainReference: nil)
+        let second = InstalledProfileIdentity(profile: homeProfile, keychainReference: nil)
+        let third = InstalledProfileIdentity(profile: .init(id: home, name: "B"), keychainReference: nil)
+        let snapshot = AutomaticProfileRuntimeSnapshot(
+            policy: .init(wiFiAssignments: [.init(ssid: "Work", target: .profile(homeProfile))]), profiles: []
+        )
+        let named = InstalledProfileIdentity.repairs(for: [first, second, third], snapshot: snapshot)
+        XCTAssertNil(named[1])
+        XCTAssertEqual(Set(named.values).count, 2)
+        let missing = InstalledProfileIdentity.repairs(for: [first, third], snapshot: snapshot)
+        XCTAssertEqual(Set(missing.values).count, 2)
+        XCTAssertFalse(missing.values.contains(home))
+        let fresh = InstalledProfileIdentity.repairs(for: [second, first], snapshot: nil)
+        XCTAssertEqual(Array(fresh.keys), [0])
+    }
 
     func testTrustedWiFiTakesPriorityOverAssignmentAndFallback() {
         let policy = AutomaticProfilePolicy(
@@ -266,5 +320,88 @@ final class AutomaticProfilePolicyTests: XCTestCase {
             ),
             state
         )
+    }
+}
+
+@MainActor
+final class AutomaticProfileControllerRecoveryTests: XCTestCase {
+    private typealias Recovery = AutomaticProfileControllerRecovery
+
+    func testDisabledRegistrationIsReenabledAndVerifiedWithoutChangingRules() async throws {
+        let controller = NETunnelProviderManager()
+        controller.onDemandRules = [NEOnDemandRuleConnect()]
+        controller.isOnDemandEnabled = true
+        controller.isEnabled = true
+        var storedEnabled = false
+        var calls = [String]()
+        let ready = try await Recovery.prepare(
+            controller, isCurrent: { true },
+            load: {
+                calls.append("load")
+                $0.isEnabled = storedEnabled
+            },
+            save: {
+                calls.append("save")
+                storedEnabled = $0.isEnabled
+            }
+        )
+        XCTAssertTrue(ready)
+        XCTAssertTrue(storedEnabled)
+        XCTAssertTrue(controller.isOnDemandEnabled)
+        XCTAssertEqual(controller.onDemandRules?.count, 1)
+        XCTAssertEqual(calls, ["load", "save", "load"])
+    }
+
+    func testStaleEnabledRegistrationOnlyReloadsAndOtherErrorsAreNotRetried() async throws {
+        XCTAssertTrue(Recovery.canRetry(NEVPNError(.configurationDisabled)))
+        XCTAssertTrue(Recovery.canRetry(NEVPNError(.configurationStale)))
+        XCTAssertFalse(Recovery.canRetry(NEVPNError(.configurationInvalid)))
+        XCTAssertFalse(Recovery.canRetry(CancellationError()))
+        let ready = try await Recovery.prepare(
+            NETunnelProviderManager(), isCurrent: { true },
+            load: { $0.isEnabled = true },
+            save: { _ in XCTFail("Unexpected preference write") }
+        )
+        XCTAssertTrue(ready)
+    }
+
+    func testFailedSaveRestoresDisabledStateAndLaterRetryCanSucceed() async throws {
+        let controller = NETunnelProviderManager()
+        controller.isEnabled = false
+        do {
+            _ = try await Recovery.prepare(
+                controller, isCurrent: { true }, load: { _ in },
+                save: { _ in throw NEVPNError(.configurationReadWriteFailed) }
+            )
+            XCTFail("An unsuccessful save must not start a tunnel")
+        } catch let error as NEVPNError {
+            XCTAssertEqual(error.code, .configurationReadWriteFailed)
+        }
+        XCTAssertFalse(controller.isEnabled)
+        let ready = try await Recovery.prepare(controller, isCurrent: { true }, load: { _ in }, save: { _ in })
+        XCTAssertTrue(ready)
+    }
+
+    func testCannotStartIfStillDisabledAndDoesNotLoop() async throws {
+        var saves = 0
+        do {
+            _ = try await Recovery.prepare(
+                NETunnelProviderManager(), isCurrent: { true },
+                load: { $0.isEnabled = false }, save: { _ in saves += 1 }
+            )
+            XCTFail("Still disabled")
+        } catch let error as NEVPNError {
+            XCTAssertEqual(error.code, .configurationDisabled)
+        }
+        XCTAssertEqual(saves, 1)
+    }
+
+    func testSupersededActivationCannotEnableOrStartTheOldRequest() async throws {
+        var current = true
+        let ready = try await Recovery.prepare(
+            NETunnelProviderManager(), isCurrent: { current },
+            load: { _ in current = false }, save: { _ in XCTFail("Obsolete request") }
+        )
+        XCTAssertFalse(ready)
     }
 }

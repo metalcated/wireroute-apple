@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import Foundation
+@preconcurrency import NetworkExtension
 
 public enum AutomaticProfileTransport: String, Codable, CaseIterable, Sendable {
     case wiFi
@@ -143,6 +144,23 @@ public struct AutomaticProfilePolicy: Codable, Equatable, Sendable {
         !trustedWiFiNames.isEmpty || !wiFiAssignments.isEmpty
     }
 
+    var referencedProfiles: [AutomaticProfileReference] {
+        var references = [defaultProfile].compactMap { $0 }
+        for target in [otherWiFiTarget, cellularTarget, ethernetTarget] + wiFiAssignments.map(\.target) {
+            if case .profile(let profile) = target {
+                references.append(profile)
+            }
+        }
+        return references
+    }
+
+    func editorProfiles(available: [AutomaticProfileReference]) -> [AutomaticProfileReference] {
+        // Prefer the current name while keeping missing rule targets visible. A transient
+        // duplicate from a preferences reload must never trap during SwiftUI initialization.
+        var seen = Set<UUID>()
+        return (available + referencedProfiles).filter { seen.insert($0.id).inserted }
+    }
+
     public func validated() throws -> Self {
         let names = trustedWiFiNames + wiFiAssignments.map(\.ssid)
         guard names.count <= 64 else {
@@ -220,6 +238,81 @@ public struct AutomaticProfilePolicy: Codable, Equatable, Sendable {
         return updated
     }
 
+}
+
+// Older imports used the interface public key as the sole source of the profile ID.
+// Different configurations can deliberately share that key. Preserve the original
+// binding using the saved Keychain reference, or the saved name for disabled policies.
+struct InstalledProfileIdentity {
+    let profile: AutomaticProfileReference
+    let keychainReference: Data?
+
+    static func repairs(
+        for installed: [Self],
+        snapshot: AutomaticProfileRuntimeSnapshot?
+    ) -> [Int: UUID] {
+        let groups = Dictionary(grouping: installed.indices) { installed[$0].profile.id }
+        let targets = snapshot?.policy.referencedProfiles ?? []
+        var reserved = Set(groups.keys).union(targets.map(\.id))
+        var repairs = [Int: UUID]()
+        for (id, indices) in groups where indices.count > 1 {
+            let saved = snapshot?.profile(withID: id)
+            let savedName = saved?.profile.name ?? targets.first { $0.id == id }?.name
+            let matchingReference = saved.flatMap { original in
+                indices.first { installed[$0].keychainReference == original.keychainReference }
+            }
+            // If the previous target is gone, leave the old ID unavailable. Never
+            // silently transfer its network rules to an unrelated import.
+            let ordered = indices.sorted { installed[$0].profile.name < installed[$1].profile.name }
+            let owner = matchingReference ?? ordered.first { savedName == nil || installed[$0].profile.name == savedName }
+            for index in ordered where index != owner {
+                let seed = "\(id.uuidString)/\(installed[index].profile.name)"
+                var suffix = 0
+                var replacement = WireRouteProfileIdentifier.derived(from: seed)
+                while !reserved.insert(replacement).inserted {
+                    suffix += 1
+                    replacement = WireRouteProfileIdentifier.derived(from: "\(seed)/\(suffix)")
+                }
+                repairs[index] = replacement
+            }
+        }
+        return repairs
+    }
+}
+
+/// Recover only the controller the user just asked to start. Preference operations
+/// are injected so that tests never have to save an actual VPN registration.
+@MainActor
+enum AutomaticProfileControllerRecovery {
+    static func canRetry(_ error: Error) -> Bool {
+        guard let error = error as? NEVPNError else { return false }
+        return error.code == .configurationDisabled || error.code == .configurationStale
+    }
+
+    static func prepare(
+        _ controller: NETunnelProviderManager,
+        isCurrent: () -> Bool,
+        load: (NETunnelProviderManager) async throws -> Void,
+        save: (NETunnelProviderManager) async throws -> Void
+    ) async throws -> Bool {
+        guard isCurrent() else { return false }
+        try await load(controller)
+        guard isCurrent() else { return false }
+        if !controller.isEnabled {
+            controller.isEnabled = true
+            do {
+                try await save(controller)
+            } catch {
+                controller.isEnabled = false
+                throw error
+            }
+            guard isCurrent() else { return false }
+            try await load(controller)
+        }
+        guard isCurrent() else { return false }
+        guard controller.isEnabled else { throw NEVPNError(.configurationDisabled) }
+        return true
+    }
 }
 
 public struct AutomaticProfileRuntimeProfile: Codable, Equatable, Sendable {

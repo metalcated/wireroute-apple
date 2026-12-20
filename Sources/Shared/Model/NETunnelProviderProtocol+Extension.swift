@@ -250,15 +250,27 @@ extension NETunnelProviderProtocol {
     }
 
     var wireRouteActivityProfileIdentifier: UUID {
+        wireRouteStoredOrDerivedProfileIdentifier
+            ?? WireRouteProfileIdentifier.derived(from: serverAddress ?? "WireRoute")
+    }
+
+    // A display fallback such as "Unspecified" is not evidence of a shared identity.
+    var wireRouteStoredOrDerivedProfileIdentifier: UUID? {
         if let rawIdentifier = providerConfiguration?[WireRouteProviderMetadataKey.activityProfileIdentifier]
             as? String,
            let identifier = UUID(uuidString: rawIdentifier) {
             return identifier
         }
-        let stableValue = asTunnelConfiguration()?.interface.privateKey.publicKey.base64Key
-            ?? serverAddress
-            ?? "WireRoute"
+        guard let stableValue = asTunnelConfiguration()?.interface.privateKey.publicKey.base64Key else {
+            return nil
+        }
         return WireRouteProfileIdentifier.derived(from: stableValue)
+    }
+
+    func setWireRouteActivityProfileIdentifier(_ id: UUID) {
+        var metadata = providerConfiguration ?? [:]
+        metadata[WireRouteProviderMetadataKey.activityProfileIdentifier] = id.uuidString
+        providerConfiguration = metadata
     }
 
     var wireRouteActivityProfileName: String {

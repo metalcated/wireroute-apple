@@ -47,11 +47,7 @@ private final class AutomaticProfilesEditorModel: ObservableObject {
         self.tunnelsManager = tunnelsManager
         let policy = tunnelsManager.automaticProfilePolicy
         let available = tunnelsManager.automaticProfileReferences
-        var knownByID = Dictionary(uniqueKeysWithValues: available.map { ($0.id, $0) })
-        for reference in Self.references(in: policy) where knownByID[reference.id] == nil {
-            knownByID[reference.id] = reference
-        }
-        references = knownByID.values.sorted {
+        references = policy.editorProfiles(available: available).sorted {
             TunnelsManager.tunnelNameIsLessThan($0.name, $1.name)
         }
         isEnabled = policy.isEnabled
@@ -232,20 +228,6 @@ private final class AutomaticProfilesEditorModel: ObservableObject {
         case .profile(let reference):
             return .profile(reference.id)
         }
-    }
-
-    private static func references(in policy: AutomaticProfilePolicy) -> [AutomaticProfileReference] {
-        var references = [AutomaticProfileReference]()
-        if let defaultProfile = policy.defaultProfile {
-            references.append(defaultProfile)
-        }
-        for target in [policy.otherWiFiTarget, policy.cellularTarget, policy.ethernetTarget]
-            + policy.wiFiAssignments.map(\.target) {
-            if case .profile(let reference) = target {
-                references.append(reference)
-            }
-        }
-        return references
     }
 }
 

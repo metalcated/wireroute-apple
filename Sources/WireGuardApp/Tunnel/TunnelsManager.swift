@@ -410,6 +410,7 @@ class TunnelsManager {
     private var automaticProfilesStateRequestToken: UUID?
     private weak var pendingAutomaticProfilesActivationTunnel: TunnelContainer?
     private var pendingAutomaticProfilesActivationToken: UUID?
+    private var recoveringAutomaticProfilesToken: UUID?
     private weak var pendingDirectActivationTunnel: TunnelContainer?
 
     private var configurationChangeBlocked: Bool {
@@ -468,6 +469,39 @@ class TunnelsManager {
         refreshAutomaticProfilesProjection()
     }
 
+    private static func profileIdentifierRepairs(
+        for managers: [NETunnelProviderManager]
+    ) -> [ObjectIdentifier: UUID] {
+        guard managers.count > 1 else { return [:] }
+        let profiles = managers.compactMap { manager -> (NETunnelProviderManager, InstalledProfileIdentity)? in
+            guard let proto = manager.protocolConfiguration as? NETunnelProviderProtocol,
+                  !proto.isWireRouteAutomaticProfilesController,
+                  let name = manager.localizedDescription else { return nil }
+            #if os(macOS)
+            if let owner = proto.wireRouteOwnerUID, owner != getuid() { return nil }
+            #endif
+            guard let id = proto.wireRouteStoredOrDerivedProfileIdentifier else { return nil }
+            return (manager, InstalledProfileIdentity(
+                profile: AutomaticProfileReference(id: id, name: name),
+                keychainReference: proto.passwordReference
+            ))
+        }
+        guard Set(profiles.map { $0.1.profile.id }).count < profiles.count else { return [:] }
+        let snapshot: AutomaticProfileRuntimeSnapshot?
+        do {
+            guard let url = FileManager.automaticProfilesSnapshotURL() else { return [:] }
+            snapshot = try AutomaticProfileFileStore.loadSnapshot(from: url)
+        } catch {
+            wg_log(.error, staticMessage: "Cannot check saved profile assignments. Deferring duplicate ID repair.")
+            return [:]
+        }
+        var result = [ObjectIdentifier: UUID]()
+        for (index, id) in InstalledProfileIdentity.repairs(for: profiles.map(\.1), snapshot: snapshot) {
+            result[ObjectIdentifier(profiles[index].0)] = id
+        }
+        return result
+    }
+
     static func create(
         completionHandler: @escaping @MainActor @Sendable (Result<TunnelsManager, TunnelsManagerError>) -> Void
     ) {
@@ -478,7 +512,12 @@ class TunnelsManager {
         }
         #endif
         #if targetEnvironment(simulator)
-        completionHandler(.success(TunnelsManager(tunnelProviders: MockTunnels.createMockTunnels())))
+        let managers = MockTunnels.createMockTunnels()
+        let repairs = profileIdentifierRepairs(for: managers)
+        for manager in managers {
+            manager.applyProfileIdentifierRepair(repairs)
+        }
+        completionHandler(.success(TunnelsManager(tunnelProviders: managers)))
         #else
         NETunnelProviderManager.loadAllFromPreferences { managers, error in
             let transfer = UncheckedTransfer(value: (managers, error))
@@ -517,6 +556,7 @@ class TunnelsManager {
                 )
                 #elseif os(iOS)
                 var tunnelManagers = profileManagers
+                let repairs = profileIdentifierRepairs(for: profileManagers)
                 var refs: Set<Data> = []
                 var tunnelNames: Set<String> = []
                 for (index, tunnelManager) in tunnelManagers.enumerated().reversed() {
@@ -531,8 +571,9 @@ class TunnelsManager {
                     let passwordRef = proto.verifyConfigurationReference() ? proto.passwordReference : nil
                     if let ref = passwordRef {
                         refs.insert(ref)
-                        if didMigrate || didSynchronizeRouting {
-                            try? await tunnelManager.saveToPreferences()
+                        let didRepairID = tunnelManager.applyProfileIdentifierRepair(repairs)
+                        if didMigrate || didSynchronizeRouting || didRepairID {
+                            await tunnelManager.saveMigratedProfile()
                         }
                     } else {
                         wg_log(.info, message: "Removing orphaned tunnel with non-verifying keychain entry: \(tunnelManager.localizedDescription ?? "<unknown>")")
@@ -626,6 +667,7 @@ class TunnelsManager {
                 loadedTunnelProviders = prepared.managers
                 #elseif os(iOS)
                 loadedTunnelProviders = profileManagers
+                let repairs = Self.profileIdentifierRepairs(for: profileManagers)
                 #else
                 #error("Unimplemented")
                 #endif
@@ -644,8 +686,9 @@ class TunnelsManager {
                         let didMigrate = proto.migrateConfigurationIfNeeded(called: tunnelName)
                         let didSynchronizeRouting = proto.asTunnelConfiguration(called: tunnelName)
                             .map(proto.synchronizeWireRouteRoutingMetadata) ?? false
-                        if didMigrate || didSynchronizeRouting {
-                            try? await loadedTunnelProvider.saveToPreferences()
+                        let didRepairID = loadedTunnelProvider.applyProfileIdentifierRepair(repairs)
+                        if didMigrate || didSynchronizeRouting || didRepairID {
+                            await loadedTunnelProvider.saveMigratedProfile()
                         }
                     }
                     #endif
@@ -770,7 +813,7 @@ class TunnelsManager {
         }
 
         let tunnelProviderManager = NETunnelProviderManager()
-        guard tunnelProviderManager.setTunnelConfiguration(tunnelConfiguration) != nil else {
+        guard let newProtocol = tunnelProviderManager.setTunnelConfiguration(tunnelConfiguration) else {
             completionHandler(
                 .failure(
                     TunnelsManagerError.systemErrorOnAddTunnel(
@@ -780,7 +823,14 @@ class TunnelsManager {
             )
             return
         }
-        tunnelProviderManager.isEnabled = true
+        let newID = newProtocol.wireRouteActivityProfileIdentifier
+        if tunnels.contains(where: { $0.activityProfileIdentifier == newID }) {
+            newProtocol.setWireRouteActivityProfileIdentifier(UUID())
+            tunnelProviderManager.protocolConfiguration = newProtocol
+        }
+        // Enabling a standalone registration can displace the shared controller on iOS.
+        let automaticProfilesEnabled = automaticProfilePolicy.isEnabled
+        tunnelProviderManager.isEnabled = !automaticProfilesEnabled
 
         onDemandOption.apply(on: tunnelProviderManager)
 
@@ -815,6 +865,11 @@ class TunnelsManager {
             }
             #endif
 
+            // A configuration-change notification can finish loading this import first.
+            if let existing = self.tunnels.first(where: { tunnelProviderManager.isEquivalentTo($0) }) {
+                completionHandler(.success(existing))
+                return
+            }
             let tunnel = TunnelContainer(tunnel: tunnelProviderManager)
             self.tunnels.append(tunnel)
             self.tunnels.sort { TunnelsManager.tunnelNameIsLessThan($0.name, $1.name) }
@@ -932,7 +987,9 @@ class TunnelsManager {
         let isActivatingOnDemand = onDemandOption != nil
             && !tunnelProviderManager.isOnDemandEnabled && shouldEnsureOnDemandEnabled
         if let onDemandOption {
-            tunnelProviderManager.isEnabled = true
+            if !automaticProfilesEnabled {
+                tunnelProviderManager.isEnabled = true
+            }
             onDemandOption.apply(on: tunnelProviderManager)
             if shouldEnsureOnDemandEnabled && !automaticProfilesEnabled {
                 tunnelProviderManager.isOnDemandEnabled = true
@@ -1265,6 +1322,7 @@ class TunnelsManager {
             .map(MacOSProviderBindingMigration.needsRefresh) ?? false
         var didFailProviderBindingRefresh = false
         let recoveryRecords = loadMacOSRecoveryConfigurations()
+        let repairs = profileIdentifierRepairs(for: loadedManagers)
         let recordsByName = Dictionary(
             recoveryRecords.map { ($0.name, $0) },
             uniquingKeysWith: { first, _ in first }
@@ -1282,7 +1340,8 @@ class TunnelsManager {
             let configuration = proto.asTunnelConfiguration(called: name)
             let didSynchronizeRouting = configuration
                 .map(proto.synchronizeWireRouteRoutingMetadata) ?? false
-            if didMigrate || didSynchronizeRouting {
+            let didRepairID = manager.applyProfileIdentifierRepair(repairs)
+            if didMigrate || didSynchronizeRouting || didRepairID {
                 do {
                     try await manager.saveToPreferences()
                 } catch {
@@ -1909,7 +1968,8 @@ class TunnelsManager {
     private func sendAutomaticProfilesCommand(
         _ command: AutomaticProfileProviderCommand,
         startIfDisconnected: Bool,
-        activationAttemptID: String? = nil
+        activationAttemptID: String? = nil,
+        canRecover: Bool = true
     ) {
         guard let controller = automaticProfilesController,
               let session = controller.connection as? NETunnelProviderSession,
@@ -1937,8 +1997,20 @@ class TunnelsManager {
                 options["activationAttemptId"] = activationAttemptID as NSString
             }
             do {
+                if !controller.isEnabled && command.action == .activateManualProfile {
+                    throw NEVPNError(.configurationDisabled)
+                }
                 try session.startTunnel(options: options)
             } catch {
+                if canRecover, command.action == .activateManualProfile,
+                   let token = pendingAutomaticProfilesActivationToken,
+                   let activationAttemptID,
+                   AutomaticProfileControllerRecovery.canRetry(error) {
+                    recoverAutomaticProfilesController(
+                        controller, command: command, token: token, attemptID: activationAttemptID
+                    )
+                    return
+                }
                 wg_log(.error, message: "Automatic Profiles controller could not start: \(error.localizedDescription)")
                 if let tunnel = pendingAutomaticProfilesActivationTunnel {
                     pendingAutomaticProfilesActivationTunnel = nil
@@ -1954,6 +2026,61 @@ class TunnelsManager {
             break
         @unknown default:
             break
+        }
+    }
+
+    private func recoverAutomaticProfilesController(
+        _ controller: NETunnelProviderManager,
+        command: AutomaticProfileProviderCommand,
+        token: UUID,
+        attemptID: String
+    ) {
+        guard recoveringAutomaticProfilesToken != token else { return }
+        recoveringAutomaticProfilesToken = token
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.recoveringAutomaticProfilesToken == token {
+                    self.recoveringAutomaticProfilesToken = nil
+                }
+            }
+            do {
+                let ready = try await AutomaticProfileControllerRecovery.prepare(
+                    controller,
+                    isCurrent: {
+                        self.pendingAutomaticProfilesActivationToken == token
+                            && self.pendingAutomaticProfilesActivationTunnel?.activationAttemptId == attemptID
+                            && self.automaticProfilePolicy.isEnabled
+                            && self.automaticProfilesController != nil
+                            && (controller.protocolConfiguration as? NETunnelProviderProtocol)?
+                                .isWireRouteAutomaticProfilesController == true
+                    },
+                    load: { try await $0.loadFromPreferences() },
+                    save: { try await $0.saveToPreferences() }
+                )
+                guard self.pendingAutomaticProfilesActivationToken == token else { return }
+                guard ready, let tunnel = self.pendingAutomaticProfilesActivationTunnel,
+                      self.tunnels.contains(tunnel), self.hasCurrentAutomaticProfile(tunnel),
+                      tunnel.activityProfileIdentifier == command.profileID else {
+                    throw NEVPNError(.configurationStale)
+                }
+                // Reloading may replace the session. Resolve it again and use the
+                // original request exactly once, even if iOS still reports disabled.
+                self.automaticProfilesController = controller
+                self.sendAutomaticProfilesCommand(
+                    command, startIfDisconnected: true,
+                    activationAttemptID: attemptID, canRecover: false
+                )
+            } catch {
+                guard self.pendingAutomaticProfilesActivationToken == token,
+                      let tunnel = self.pendingAutomaticProfilesActivationTunnel else { return }
+                self.pendingAutomaticProfilesActivationToken = nil
+                self.pendingAutomaticProfilesActivationTunnel = nil
+                tunnel.status = .inactive
+                self.activationDelegate?.tunnelActivationAttemptFailed(
+                    tunnel: tunnel, error: .failedWhileStarting(systemError: error)
+                )
+            }
         }
     }
 
@@ -2272,8 +2399,19 @@ class TunnelsManager {
         refreshAutomaticProfilesProjection()
     }
 
+    private func hasCurrentAutomaticProfile(_ tunnel: TunnelContainer) -> Bool {
+        guard let url = FileManager.automaticProfilesSnapshotURL(),
+              let snapshot = try? AutomaticProfileFileStore.loadSnapshot(from: url),
+              snapshot.policy.isEnabled,
+              let profile = snapshot.profile(withID: tunnel.activityProfileIdentifier),
+              let proto = tunnel.tunnelProvider.protocolConfiguration as? NETunnelProviderProtocol else {
+            return false
+        }
+        return profile.keychainReference == proto.passwordReference
+    }
+
     private func startAutomaticProfilesManualActivation(of tunnel: TunnelContainer) {
-        guard automaticProfilesController != nil else {
+        guard automaticProfilesController != nil, hasCurrentAutomaticProfile(tunnel) else {
             activationDelegate?.tunnelActivationAttemptFailed(
                 tunnel: tunnel,
                 error: .automaticProfilesUnavailable
@@ -2378,7 +2516,8 @@ class TunnelsManager {
 
                 if tunnelProvider == self.automaticProfilesController {
                     wg_log(.debug, message: "Automatic Profiles controller status changed to '\(session.status)'")
-                    if (session.status == .disconnected || session.status == .invalid),
+                    if session.status == .disconnected || session.status == .invalid,
+                       self.recoveringAutomaticProfilesToken != self.pendingAutomaticProfilesActivationToken,
                        let pendingTunnel = self.pendingAutomaticProfilesActivationTunnel {
                         self.pendingAutomaticProfilesActivationTunnel = nil
                         self.pendingAutomaticProfilesActivationToken = nil
@@ -2754,8 +2893,10 @@ class TunnelContainer: NSObject {
                 guard let self else { return }
                 do {
                     try await tunnelProvider.saveToPreferences()
+                    try await tunnelProvider.loadFromPreferences()
                 } catch {
                     wg_log(.error, message: "Error saving tunnel after re-enabling: \(error)")
+                    self.status = .inactive
                     activationDelegate?.tunnelActivationAttemptFailed(tunnel: self, error: .failedWhileSaving(systemError: error))
                     return
                 }
@@ -2782,7 +2923,9 @@ class TunnelContainer: NSObject {
                 activationDelegate?.tunnelActivationAttemptFailed(tunnel: self, error: .failedWhileStarting(systemError: error))
                 return
             }
-            guard systemError.code == NEVPNError.configurationInvalid || systemError.code == NEVPNError.configurationStale else {
+            guard systemError.code == NEVPNError.configurationInvalid
+                    || systemError.code == NEVPNError.configurationStale
+                    || (systemError.code == .configurationDisabled && recursionCount == 0) else {
                 wg_log(.error, message: "Failed to activate tunnel: VPN Error: \(error)")
                 status = .inactive
                 activationDelegate?.tunnelActivationAttemptFailed(tunnel: self, error: .failedWhileStarting(systemError: systemError))
@@ -2813,6 +2956,25 @@ class TunnelContainer: NSObject {
 
 @MainActor
 extension NETunnelProviderManager {
+    #if os(iOS)
+    fileprivate func saveMigratedProfile() async {
+        do {
+            try await saveToPreferences()
+        } catch {
+            wg_log(.error, staticMessage: "Could not persist VPN profile metadata. Will retry on reload.")
+        }
+    }
+    #endif
+
+    @discardableResult
+    fileprivate func applyProfileIdentifierRepair(_ repairs: [ObjectIdentifier: UUID]) -> Bool {
+        guard let id = repairs[ObjectIdentifier(self)],
+              let proto = protocolConfiguration as? NETunnelProviderProtocol else { return false }
+        proto.setWireRouteActivityProfileIdentifier(id)
+        protocolConfiguration = proto
+        return true
+    }
+
     // The address of this byte is the Objective-C associated-object key. All access is confined to
     // the main-actor tunnel model.
     private static var cachedConfigKey: UInt8 = 0
