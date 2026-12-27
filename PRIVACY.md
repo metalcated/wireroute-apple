@@ -29,7 +29,9 @@ Diagnostic logs can contain network interface names, endpoint hostnames or addre
 
 Activity history is written by the packet-tunnel extension to a local SQLite database in the shared app container. It does not contain tunnel keys, endpoints, routes, DNS settings, or packet contents. WireRoute does not upload activity history. You can choose a 1-day, 7-day, or 30-day retention period and clear completed history for an individual profile from its Activity screen.
 
-On iOS, the automatic recovery preference is saved locally by profile. Tunnel Health keeps the latest 12 events in memory for the active profile session, including network type and times. Its diagnostic messages omit peer keys, endpoint addresses, Wi-Fi names and packet contents.
+On iOS, WireRoute saves the automatic recovery preference locally per profile. Tunnel Health shows up to 12 recent events in the live view. It also saves up to 512 diagnostic events per profile in the Activity database. These include timestamps, network types, offline and first-response intervals, endpoint address families, handshake and recovery events, socket updates, and reasons for stopping or restarting. Activity retention and clearing completed history apply to these events.
+
+**Diagnostics history → Share session report** opens the iOS share sheet for the selected session. The report includes the app version, build number, event times and diagnostic details. It omits profile names and identifiers, Wi-Fi names, keys, addresses, routes, DNS settings and packet contents. WireRoute does not automatically send the report.
 
 ## Camera and Wi-Fi Information
 

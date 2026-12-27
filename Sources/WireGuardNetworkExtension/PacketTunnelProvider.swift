@@ -43,6 +43,11 @@ private final class ActivitySamplingCoordinator: @unchecked Sendable {
                 ownerUID: ownerUID
             )
             try history.start(profileName: profileName)
+            #if os(iOS)
+            if let sessionID = history.healthSessionID {
+                adapter.attachHealthHistory(store: store, profileID: profileIdentifier, sessionID: sessionID)
+            }
+            #endif
             recorder = history
         } catch {
             wg_log(.error, message: "Activity recording could not start: \(error.localizedDescription)")
@@ -707,7 +712,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         automaticProfilesCoordinator = nil
         activitySamplingCoordinator.stop()
 
-        adapter.stop { error in
+        adapter.stop(reason: reason) { error in
             ErrorNotifier.removeLastErrorFile()
 
             if let error = error {

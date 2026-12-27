@@ -434,7 +434,7 @@ final class ActivityMonitorViewController: UIViewController {
     private func confirmClearHistory() {
         let alert = UIAlertController(
             title: tr("activityClearHistoryTitle"),
-            message: tr("activityClearHistoryMessage"),
+            message: tr("healthClearHistoryMessage"),
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: tr("activityCancel"), style: .cancel))

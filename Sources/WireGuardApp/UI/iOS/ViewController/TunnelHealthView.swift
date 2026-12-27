@@ -10,6 +10,7 @@ struct TunnelHealthView: View {
     private let supportsCheck: Bool
     private let routingMode: TunnelRouteMode
     private let configuredMTU: UInt16?
+    @State private var showingHistory = false
     @State private var foreground = false
     @State private var snapshot: TunnelHealthSnapshot?
     @State private var enabled: Bool
@@ -70,7 +71,7 @@ struct TunnelHealthView: View {
                 }
                 .padding(.vertical, 4)
                 if let snapshot {
-                    LabeledContent(tr("healthNetwork"), value: transport(snapshot.transport))
+                    LabeledContent(tr("healthNetwork"), value: HealthEventText.transport(snapshot.transport))
                     if let delay = snapshot.responseDelay {
                         LabeledContent(tr("healthFirstReply"), value: duration(delay))
                     }
@@ -104,6 +105,13 @@ struct TunnelHealthView: View {
             }
             .listRowBackground(Color(uiColor: WireRouteAppearance.card))
 
+            Section {
+                Button { showingHistory = true } label: {
+                    Label(tr("healthHistory"), systemImage: "clock.arrow.circlepath")
+                }
+            }
+            .listRowBackground(Color(uiColor: WireRouteAppearance.card))
+
             Section(tr("healthDetails")) {
                 LabeledContent(tr("tunnelSectionTitleRouting"),
                                value: tr(routingMode == .full ? "iosProfilesRoutingFull" : "iosProfilesRoutingSplit"))
@@ -127,8 +135,8 @@ struct TunnelHealthView: View {
                     ForEach(snapshot.events.indices, id: \.self) { index in
                         let entry = snapshot.events[index]
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(tr("healthEvent.\(entry.event.rawValue)"))
-                            Text("\(entry.date.formatted(date: .omitted, time: .standard)) · \(transport(entry.transport))")
+                            Text(HealthEventText.title(entry))
+                            Text("\(entry.date.formatted(date: .omitted, time: .standard)) · \(HealthEventText.details(entry))")
                                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         }
                         .accessibilityElement(children: .combine)
@@ -159,6 +167,9 @@ struct TunnelHealthView: View {
             }
         }
         .onDisappear { pausePolling() }
+        .sheet(isPresented: $showingHistory) {
+            TunnelHistoryView(profile: profileID)
+        }
     }
 
     private func pausePolling() {
@@ -202,16 +213,6 @@ struct TunnelHealthView: View {
         }
     }
 
-    private func transport(_ value: AutomaticProfileTransport) -> String {
-        switch value {
-        case .wiFi: tr("tunnelOnDemandWiFi")
-        case .cellular: tr("tunnelOnDemandCellular")
-        case .ethernet: tr("tunnelOnDemandEthernet")
-        case .other: tr("healthOther")
-        case .unavailable: tr("healthStatus.offline")
-        }
-    }
-
     private func duration(_ seconds: TimeInterval) -> String {
         seconds.formatted(.number.precision(.fractionLength(1))) + " s"
     }
@@ -224,5 +225,148 @@ struct TunnelHealthView: View {
 
     private func bytes(_ value: UInt64) -> String {
         Int64(clamping: value).formatted(.byteCount(style: .binary, spellsOutZero: false))
+    }
+}
+
+private enum HealthEventText {
+    static func transport(_ value: AutomaticProfileTransport) -> String {
+        switch value {
+        case .wiFi: tr("tunnelOnDemandWiFi")
+        case .cellular: tr("tunnelOnDemandCellular")
+        case .ethernet: tr("tunnelOnDemandEthernet")
+        case .other: tr("healthOther")
+        case .unavailable: tr("healthStatus.offline")
+        }
+    }
+
+    static func title(_ entry: TunnelHealthSnapshot.Entry) -> String {
+        if entry.event == .pathChanged && entry.previous == nil { return tr("healthFirstNetwork") }
+        if entry.event == .checkStarted && entry.automatic == true { return tr("healthAutoCheck") }
+        return tr("healthEvent.\(entry.event.rawValue)")
+    }
+
+    static func details(_ entry: TunnelHealthSnapshot.Entry) -> String {
+        var fields = [String]()
+        if let previous = entry.previous {
+            fields.append("\(transport(previous)) → \(transport(entry.transport))")
+        } else if entry.event != .sessionStarted {
+            fields.append(transport(entry.transport))
+        }
+        if let family = entry.family { fields.append(family.rawValue) }
+        if let seconds = entry.seconds {
+            let elapsed = seconds.formatted(.number.precision(.fractionLength(0...3))) + " s"
+            fields.append(entry.event == .pathRestored ? tr(format: "healthOfflineFor", elapsed) : elapsed)
+        }
+        if let count = entry.attempts { fields.append("\(tr("healthAttempts")) \(count)") }
+        if let reason = entry.stopReason {
+            let key = "healthStop.\(reason)"
+            fields.append(tr(key) == key ? "iOS \(reason)" : tr(key))
+        }
+        return fields.joined(separator: " · ")
+    }
+}
+
+@MainActor
+private struct TunnelHistoryView: View {
+    let profile: UUID
+    @Environment(\.dismiss) private var dismiss
+    @State private var rows = [TunnelDiagnostics.Row]()
+    @State private var selected: Int64?
+    @State private var loaded = false
+    @State private var failed = false
+
+    private var sessions: [TunnelDiagnostics.Row] {
+        var seen = Set<Int64>()
+        return rows.filter { seen.insert($0.session).inserted }
+    }
+
+    private var current: [TunnelDiagnostics.Row] {
+        rows.filter { $0.session == selected }
+    }
+
+    private func sessionLabel(_ row: TunnelDiagnostics.Row) -> String {
+        row.entry.date.formatted(date: .abbreviated, time: .standard)
+    }
+
+    private var report: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        var lines = ["WireRoute \(version) (\(build)) · \(tr("healthTitle"))", tr("healthSampleNote")]
+        for row in current.reversed() {
+            let timestamp = row.entry.date.ISO8601Format(.iso8601(timeZone: .gmt, includingFractionalSeconds: true))
+            let fields = [timestamp, HealthEventText.title(row.entry), HealthEventText.details(row.entry)]
+            lines.append(fields.filter { !$0.isEmpty }.joined(separator: " · "))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !loaded {
+                    ProgressView()
+                } else if failed {
+                    Text(tr("healthHistoryFailed"))
+                    Button(tr("healthRetry")) { Task { await reload() } }
+                } else if rows.isEmpty {
+                    Text(tr("healthNoHistory"))
+                        .listRowBackground(Color(uiColor: WireRouteAppearance.card))
+                } else {
+                    Section {
+                        Picker(tr("healthSession"), selection: $selected) {
+                            ForEach(sessions) { row in
+                                Text(sessionLabel(row)).tag(Optional(row.session))
+                            }
+                        }
+                        ShareLink(item: report) {
+                            Label(tr("healthShare"), systemImage: "square.and.arrow.up")
+                        }
+                    } footer: {
+                        Text(tr("healthPrivacy") + " " + tr("healthSampleNote"))
+                    }
+                    .listRowBackground(Color(uiColor: WireRouteAppearance.card))
+
+                    Section(tr("healthTimeline")) {
+                        ForEach(current) { row in
+                            let entry = row.entry
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(HealthEventText.title(entry))
+                                let details = HealthEventText.details(entry)
+                                if !details.isEmpty { Text(details).font(.subheadline) }
+                                Text(entry.date.formatted(.dateTime.month().day().hour().minute().second()
+                                    .secondFraction(.fractional(3))))
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .listRowBackground(Color(uiColor: WireRouteAppearance.card))
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color(uiColor: WireRouteAppearance.background))
+            .navigationTitle(tr("healthHistory"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("activityDone")) { dismiss() }
+                }
+            }
+            .refreshable { await reload() }
+            .task { await reload() }
+        }
+        .tint(Color(uiColor: WireRouteAppearance.signalBlue))
+    }
+
+    private func reload() async {
+        let profile = profile
+        let result = await Task.detached(priority: .userInitiated) {
+            try? WireRouteActivityStore().healthHistory(profile: profile)
+        }.value
+        guard !Task.isCancelled else { return }
+        rows = result ?? []
+        if !rows.contains(where: { $0.session == selected }) { selected = rows.first?.session }
+        failed = result == nil
+        loaded = true
     }
 }

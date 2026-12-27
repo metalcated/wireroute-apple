@@ -344,6 +344,28 @@ final class WireRouteActivityStore: @unchecked Sendable {
         )
     }
 
+    #if os(iOS)
+    func recordHealth(_ entries: [TunnelHealthSnapshot.Entry], profile: UUID, session: Int64) throws {
+        try lock.withLock {
+            guard let database else { throw WireRouteActivityStoreError.openFailed("Database is closed.") }
+            try TunnelDiagnostics.createSchema(on: database)
+            try TunnelDiagnostics.append(entries, profile: profile, session: session,
+                                         since: Date().addingTimeInterval(-WireRouteActivityPreference.loadRetention().interval),
+                                         on: database)
+        }
+    }
+
+    func healthHistory(profile: UUID) throws -> [TunnelDiagnostics.Row] {
+        try lock.withLock {
+            guard let database else { throw WireRouteActivityStoreError.openFailed("Database is closed.") }
+            try TunnelDiagnostics.createSchema(on: database)
+            return try TunnelDiagnostics.read(profile: profile,
+                                              since: Date().addingTimeInterval(-WireRouteActivityPreference.loadRetention().interval),
+                                              on: database)
+        }
+    }
+    #endif
+
     func clearCompletedHistory(profileIdentifier: UUID) throws {
         try lock.withLock {
             guard let database else { throw WireRouteActivityStoreError.openFailed("Database is closed.") }
@@ -377,6 +399,15 @@ final class WireRouteActivityStore: @unchecked Sendable {
             defer { sqlite3_finalize(statement) }
             sqlite3_bind_double(statement, 1, date.timeIntervalSince1970)
             try stepDone(statement, database: database)
+            #if os(iOS)
+            // Active sessions can outlive the retention window. Older installs
+            // may not have the optional diagnostics table yet.
+            if let prune = try? prepareLocked("DELETE FROM tunnel_health_events WHERE recorded_at < ?") {
+                defer { sqlite3_finalize(prune) }
+                sqlite3_bind_double(prune, 1, date.timeIntervalSince1970)
+                _ = sqlite3_step(prune)
+            }
+            #endif
         }
     }
 
@@ -564,6 +595,11 @@ final class WireRouteActivityRecorder: @unchecked Sendable {
     private let profileIdentifier: UUID
     private let ownerUID: uid_t?
     private var sessionID: Int64?
+
+    #if os(iOS)
+    var healthSessionID: Int64? { lock.withLock { sessionID } }
+    #endif
+
     private var accumulator = WireRouteActivityAccumulator()
     private var lastPurgeDate: Date?
 

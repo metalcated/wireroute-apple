@@ -7,15 +7,27 @@ import Network
 final class TunnelHealthSession {
     private(set) var monitor: TunnelHealthMonitor
     private let peerKey: String?
+
+    private struct Route: Equatable {
+        let path: NWPath
+        let endpoint: Endpoint
+    }
+
+    private let backend: TunnelBackendEvents
+    private var history: TunnelHistoryWriter?
+    private var filter = TunnelRouteFilter<Route>()
+    private var awaitingBind: (Route, TimeInterval)?
     private var path: NWPath?
     private let defaults: UserDefaults?
     private(set) var revision: UUID?
 
-    init(profileID: UUID, generator: PacketTunnelSettingsGenerator) {
+    init(profileID: UUID, generator: PacketTunnelSettingsGenerator, backend: TunnelBackendEvents) {
+        self.backend = backend
         let peers = generator.tunnelConfiguration.peers
         peerKey = peers.count == 1 && peers.first?.endpoint != nil ? peers.first?.publicKey.hexKey : nil
         monitor = TunnelHealthMonitor(profileID: profileID, mtu: generator.tunnelMTU, supportsCheck: peerKey != nil)
         defaults = FileManager.appGroupId.flatMap(UserDefaults.init(suiteName:))
+        monitor.record(.sessionStarted, at: Date())
     }
 
     var recoveryEnabled: Bool {
@@ -23,9 +35,49 @@ final class TunnelHealthSession {
         return TunnelHealthPreference.enabled(in: defaults, for: monitor.snapshot.profileID)
     }
 
+    func attach(_ store: WireRouteActivityStore, sessionID: Int64) {
+        guard history == nil else { return }
+        history = TunnelHistoryWriter(store: store, profile: monitor.snapshot.profileID, session: sessionID)
+        flush()
+    }
+
+    private func collectBackendEvents() {
+        for (event, date) in backend.drain() {
+            if event == .bindFailed {
+                invalidateRoute()
+            } else if event == .bindUpdated, let (route, time) = awaitingBind {
+                filter.applied(route, now: time)
+                awaitingBind = nil
+            }
+            monitor.record(event, at: date)
+        }
+    }
+
+    func flush() {
+        collectBackendEvents()
+        history?.append(monitor.drainHistory())
+    }
+
+    func finish(_ event: TunnelHealthSnapshot.Event, reason: Int? = nil) {
+        collectBackendEvents()
+        monitor.record(event, at: Date(), stopReason: reason, attempts: monitor.snapshot.attempts)
+        flush()
+        history?.finish()
+    }
+
+    private func invalidateRoute() {
+        awaitingBind = nil
+        filter.invalidate()
+    }
+
     func observe(_ next: NWPath, baseline: @autoclosure () -> [WireRouteActivityPeerCounters]) {
+        collectBackendEvents()
         guard path != next else { return }
+        // A pending DNS answer belongs to the old route even if the network
+        // type stays the same. Keep the monitor's timers and repair budget.
         revision = nil
+        invalidateRoute()
+        let first = path == nil
         path = next
         let transport: AutomaticProfileTransport
         if next.status != .satisfied {
@@ -39,16 +91,64 @@ final class TunnelHealthSession {
         } else {
             transport = .other
         }
+        guard first || transport != monitor.snapshot.transport else { return }
         monitor.changePath(to: transport, now: ProcessInfo.processInfo.systemUptime, date: Date(),
                            baseline: transport == .unavailable ? [] : baseline())
+    }
+
+    // Re-resolve on every update, including an equal NWPath. A DNS64 mapping
+    // can change independently. A failed or unconfirmed bind never qualifies.
+    func shouldApply(_ results: [EndpointResolutionResult?]) -> Bool {
+        collectBackendEvents()
+        guard let path, path.status == .satisfied, peerKey != nil, results.count == 1,
+              case .success((_, let endpoint))? = results[0],
+              monitor.snapshot.status == .receiving || monitor.snapshot.status == .idle,
+              filter.isDuplicate(Route(path: path, endpoint: endpoint), now: ProcessInfo.processInfo.systemUptime)
+        else { return true }
+        monitor.record(.routeCoalesced, at: Date())
+        return false
+    }
+
+    func applied(_ results: [EndpointResolutionResult?], rebinding: Bool = false, succeeded: Bool = true) {
+        invalidateRoute()
+        guard succeeded else {
+            monitor.record(.routeFailed, at: Date())
+            return
+        }
+        if rebinding { monitor.record(.routeUpdated, at: Date()) }
+        var ipv4 = false
+        var ipv6 = false
+        for case let result? in results {
+            guard case .success((_, let endpoint)) = result else {
+                monitor.record(.resolutionFailed, at: Date())
+                continue
+            }
+            switch endpoint.host {
+            case .ipv4: ipv4 = true
+            case .ipv6: ipv6 = true
+            default: continue
+            }
+            if rebinding, let path, path.status == .satisfied, peerKey != nil, results.count == 1 {
+                awaitingBind = (Route(path: path, endpoint: endpoint), ProcessInfo.processInfo.systemUptime)
+            }
+        }
+        if ipv4 || ipv6 { monitor.resolved(ipv4 && ipv6 ? .both : ipv4 ? .ipv4 : .ipv6, at: Date()) }
+    }
+
+    func backendState(_ event: TunnelHealthSnapshot.Event) {
+        invalidateRoute()
+        monitor.record(event, at: Date())
     }
 
     func unavailable() {
         revision = nil
         monitor.unavailable()
+        invalidateRoute()
+        flush()
     }
 
     func sample(_ peers: [WireRouteActivityPeerCounters], handle: Int32) -> Bool {
+        defer { flush() }
         if let peerKey, peers.first?.peerIdentifier != peerKey || peers.count != 1 {
             unavailable()
             return false
@@ -61,6 +161,7 @@ final class TunnelHealthSession {
         case .rebind, .refreshEndpoint:
             // This updates the UDP bind inside the current device. Routes, DNS and the
             // Network Extension stay up, including any blocked address families.
+            invalidateRoute()
             wgBumpSockets(handle)
             if action == .refreshEndpoint { revision = UUID() }
             return action == .refreshEndpoint
@@ -88,5 +189,53 @@ final class TunnelHealthSession {
     func refreshed(_ result: TunnelHealthSnapshot.Event) {
         revision = nil
         monitor.endpointResult(result, at: Date())
+        flush()
     }
+}
+
+/// Keep database waits off the adapter queue. Freeze the Activity session ID
+/// across disconnect, even when the sampler stops before the backend does.
+private final class TunnelHistoryWriter: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "WireRoute.TunnelHealthHistory", qos: .utility)
+    private let lock = NSLock()
+    private let store: WireRouteActivityStore
+    private let profile: UUID
+    private let session: Int64
+    private var pending = [TunnelHealthSnapshot.Entry]()
+    private var writing = false
+
+    init(store: WireRouteActivityStore, profile: UUID, session: Int64) {
+        self.store = store
+        self.profile = profile
+        self.session = session
+    }
+
+    func append(_ entries: [TunnelHealthSnapshot.Entry]) {
+        guard !entries.isEmpty else { return }
+        lock.withLock {
+            pending.append(contentsOf: entries)
+            if pending.count > 128 { pending = Array(pending.suffix(128)) }
+            guard !writing else { return }
+            writing = true
+            queue.async { self.write() }
+        }
+    }
+
+    private func write() {
+        while true {
+            let batch = lock.withLock {
+                if pending.isEmpty { writing = false }
+                defer { pending.removeAll(keepingCapacity: true) }
+                return pending
+            }
+            guard !batch.isEmpty else { return }
+            do {
+                try store.recordHealth(batch, profile: profile, session: session)
+            } catch {
+                wg_log(.error, staticMessage: "Could not save tunnel health history")
+            }
+        }
+    }
+
+    func finish() { queue.sync {} }
 }

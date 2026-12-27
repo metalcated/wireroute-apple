@@ -60,6 +60,10 @@ final class TunnelHealthTests: XCTestCase {
         XCTAssertEqual(monitor.snapshot.status, .stalled)
         XCTAssertNil(tick(&monitor, at: 255, received: 1024))
         XCTAssertEqual(monitor.snapshot.events.first?.event, .recoveryConfirmed)
+        let history = monitor.drainHistory()
+        XCTAssertEqual(history.filter { $0.event == .checkStarted }.compactMap(\.automatic), [true, true])
+        XCTAssertEqual(history.filter { $0.event == .rebind }.compactMap(\.attempts), [1, 2])
+        XCTAssertEqual(history.last?.attempts, 2)
         for time in stride(from: 260, through: 290, by: 5) {
             tick(&monitor, at: time, received: 1024)
         }
@@ -191,7 +195,7 @@ final class TunnelHealthTests: XCTestCase {
     func testSnapshotRedactionBoundedHistoryAndCommandSeparation() throws {
         var monitor = monitor()
         for index in 0 ... 14 {
-            monitor.changePath(to: .wiFi, now: Double(index), date: start)
+            monitor.changePath(to: index.isMultiple(of: 2) ? .cellular : .wiFi, now: Double(index), date: start)
         }
         let raw = "private_key=not-for-ui\npublic_key=sensitive-identity\nendpoint=example.test:123\ntx_bytes=120\nrx_bytes=5"
         let counters = WireRouteActivityRuntimeParser.peerCounters(from: raw)

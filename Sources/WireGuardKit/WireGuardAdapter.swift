@@ -90,6 +90,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
     private var state: State = .stopped
 
     #if os(iOS) && !SWIFT_PACKAGE
+    private let backendEvents = TunnelBackendEvents()
     private var health: TunnelHealthSession?
     #endif
 
@@ -241,16 +242,21 @@ public final class WireGuardAdapter: @unchecked Sendable {
                 let (wgConfig, resolutionResults) = settingsGenerator.uapiConfiguration()
                 self.logEndpointResolutionResults(resolutionResults)
 
+                #if os(iOS) && !SWIFT_PACKAGE
+                _ = self.backendEvents.drain()
+                let session = activityProfileID.map {
+                    TunnelHealthSession(profileID: $0, generator: settingsGenerator, backend: self.backendEvents)
+                }
+                session?.observe(networkMonitor.currentPath, baseline: self.initialCounters(settingsGenerator))
+                #endif
                 self.state = .started(
                     try self.startWireGuardBackend(wgConfig: wgConfig),
                     settingsGenerator
                 )
                 self.networkMonitor = networkMonitor
                 #if os(iOS) && !SWIFT_PACKAGE
-                self.health = activityProfileID.map { TunnelHealthSession(profileID: $0, generator: settingsGenerator) }
-                if let path = self.networkMonitor?.currentPath {
-                    self.health?.observe(path, baseline: self.currentCounters())
-                }
+                self.health = session
+                session?.applied(resolutionResults)
                 #endif
                 completionHandler(nil)
             } catch let error as WireGuardAdapterError {
@@ -265,6 +271,10 @@ public final class WireGuardAdapter: @unchecked Sendable {
     /// Stop the tunnel.
     /// - Parameter completionHandler: completion handler.
     public func stop(completionHandler: @escaping @Sendable (WireGuardAdapterError?) -> Void) {
+        stop(reason: nil, completionHandler: completionHandler)
+    }
+
+    func stop(reason: NEProviderStopReason?, completionHandler: @escaping @Sendable (WireGuardAdapterError?) -> Void) {
         workQueue.async {
             switch self.state {
             case .started(let handle, _):
@@ -282,6 +292,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
             self.networkMonitor = nil
 
             #if os(iOS) && !SWIFT_PACKAGE
+            self.health?.finish(reason == nil ? .manualPause : .sessionStopped, reason: reason?.rawValue)
             self.health = nil
             #endif
             self.state = .stopped
@@ -323,12 +334,25 @@ public final class WireGuardAdapter: @unchecked Sendable {
                 )
                 try self.setNetworkSettings(settingsGenerator.generateNetworkSettings())
 
+                #if os(iOS) && !SWIFT_PACKAGE
+                self.health?.finish(.profileReplaced)
+                _ = self.backendEvents.drain()
+                self.health = activityProfileID.map {
+                    TunnelHealthSession(profileID: $0, generator: settingsGenerator, backend: self.backendEvents)
+                }
+                if let path = self.networkMonitor?.currentPath {
+                    self.health?.observe(path, baseline: self.initialCounters(settingsGenerator))
+                }
+                #endif
                 switch self.state {
                 case .started(let handle, _):
                     let (wgConfig, resolutionResults) = settingsGenerator.uapiConfiguration()
                     self.logEndpointResolutionResults(resolutionResults)
 
-                    wgSetConfig(handle, wgConfig)
+                    let result = wgSetConfig(handle, wgConfig)
+                    #if os(iOS) && !SWIFT_PACKAGE
+                    self.health?.applied(resolutionResults, succeeded: result == 0)
+                    #endif
                     #if os(iOS)
                     wgDisableSomeRoamingForBrokenMobileSemantics(handle)
                     #endif
@@ -342,12 +366,6 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     fatalError()
                 }
 
-                #if os(iOS) && !SWIFT_PACKAGE
-                self.health = activityProfileID.map { TunnelHealthSession(profileID: $0, generator: settingsGenerator) }
-                if let path = self.networkMonitor?.currentPath {
-                    self.health?.observe(path, baseline: self.currentCounters())
-                }
-                #endif
                 completionHandler(nil)
             } catch let error as WireGuardAdapterError {
                 completionHandler(error)
@@ -371,6 +389,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
             let swiftString = String(cString: message).trimmingCharacters(in: .newlines)
             let tunnelLogLevel = WireGuardLogLevel(rawValue: logLevel) ?? .verbose
 
+            #if os(iOS) && !SWIFT_PACKAGE
+            unretainedSelf.backendEvents.observe(swiftString)
+            #endif
             unretainedSelf.logHandler(tunnelLogLevel, swiftString)
         }
     }
@@ -495,15 +516,26 @@ public final class WireGuardAdapter: @unchecked Sendable {
         }
         #elseif os(iOS)
         #if !SWIFT_PACKAGE
-        health?.observe(path, baseline: currentCounters())
+        defer { health?.flush() }
+        if case .temporaryShutdown(let generator) = state {
+            health?.observe(path, baseline: initialCounters(generator))
+        } else {
+            health?.observe(path, baseline: currentCounters())
+        }
         #endif
         switch self.state {
         case .started(let handle, let settingsGenerator):
             if path.status.isSatisfiable {
                 let (wgConfig, resolutionResults) = settingsGenerator.endpointUapiConfiguration()
+                #if !SWIFT_PACKAGE
+                guard health?.shouldApply(resolutionResults) != false else { return }
+                #endif
                 self.logEndpointResolutionResults(resolutionResults)
 
-                wgSetConfig(handle, wgConfig)
+                let result = wgSetConfig(handle, wgConfig)
+                #if !SWIFT_PACKAGE
+                health?.applied(resolutionResults, rebinding: true, succeeded: result == 0)
+                #endif
                 wgDisableSomeRoamingForBrokenMobileSemantics(handle)
                 wgBumpSockets(handle)
             } else {
@@ -511,6 +543,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
 
                 self.state = .temporaryShutdown(settingsGenerator)
                 wgTurnOff(handle)
+                #if !SWIFT_PACKAGE
+                health?.backendState(.backendPaused)
+                #endif
             }
 
         case .temporaryShutdown(let settingsGenerator):
@@ -528,7 +563,14 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     try self.startWireGuardBackend(wgConfig: wgConfig),
                     settingsGenerator
                 )
+                #if !SWIFT_PACKAGE
+                health?.applied(resolutionResults)
+                health?.backendState(.backendResumed)
+                #endif
             } catch {
+                #if !SWIFT_PACKAGE
+                health?.backendState(.backendFailed)
+                #endif
                 self.logHandler(.error, "Failed to restart backend: \(error.localizedDescription)")
             }
 
@@ -564,6 +606,21 @@ private extension Network.NWPath.Status {
 
 #if os(iOS) && !SWIFT_PACKAGE
 extension WireGuardAdapter {
+    func attachHealthHistory(store: WireRouteActivityStore, profileID: UUID, sessionID: Int64) {
+        workQueue.async { [weak self] in
+            guard let health = self?.health, health.monitor.snapshot.profileID == profileID else { return }
+            health.attach(store, sessionID: sessionID)
+        }
+    }
+
+    // The new backend starts at zero. Traffic can arrive before the first timer tick.
+    private func initialCounters(_ generator: PacketTunnelSettingsGenerator) -> [WireRouteActivityPeerCounters] {
+        generator.tunnelConfiguration.peers.map {
+            WireRouteActivityPeerCounters(peerIdentifier: $0.publicKey.hexKey, receivedBytes: 0,
+                                          sentBytes: 0, lastHandshake: nil)
+        }
+    }
+
     private func currentCounters() -> [WireRouteActivityPeerCounters] {
         guard case .started(let handle, _) = state, let settings = wgGetConfig(handle) else { return [] }
         defer { free(settings) }
@@ -595,6 +652,7 @@ extension WireGuardAdapter {
             }
             if request.action == .check, case .started(let handle, _) = state {
                 health.check(handle, peers: currentCounters())
+                health.flush()
             }
             completion(try? JSONEncoder().encode(health.monitor.snapshot))
         }
@@ -634,6 +692,7 @@ extension WireGuardAdapter {
                 }
                 wgDisableSomeRoamingForBrokenMobileSemantics(handle)
                 state = .started(handle, refreshed)
+                health.applied(results)
                 health.refreshed(.refreshed)
             }
         }

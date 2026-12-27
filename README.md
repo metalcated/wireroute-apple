@@ -22,6 +22,8 @@ WireRoute records per-profile connection activity in a local SQLite database ins
 
 Open **Profiles → a profile → Tunnel Health** to inspect the active path, handshake, traffic samples and recovery events. **Check peer** requests a WireGuard handshake. **Automatic recovery** is enabled per eligible profile and can be turned off here. Only profiles with a single peer and a configured endpoint support active checks and recovery. All profiles support passive monitoring.
 
+Open **Diagnostics history** to review a session after disconnecting. Choose a session by its last event time and tap **Share session report** to share only its saved diagnostics. The Activity screen controls retention and clearing.
+
 See the [iPhone handoff test plan and local baseline](Documentation/ios-tunnel-health.md).
 
 ## Support, Privacy, and Legal

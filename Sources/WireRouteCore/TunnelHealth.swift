@@ -2,7 +2,7 @@
 
 import Foundation
 
-/// The only diagnostics payload that leaves the provider. Peer identifiers and UAPI text stay inside.
+/// The live request identifies a profile. Diagnostics never include peer identifiers or UAPI text.
 struct TunnelHealthRequest: Codable, Sendable {
     enum Action: String, Codable, Sendable { case read, check }
 
@@ -15,13 +15,26 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
         case waiting, offline, idle, receiving, checking, stalled, recovering, unavailable
     }
     enum Event: String, Codable, Sendable {
-        case pathChanged, response, checkStarted, checkPassed, checkFailed, checkTimeout
+        case sessionStarted, sessionStopped, profileReplaced, manualPause
+        case pathChanged, pathLost, pathRestored, routeUpdated, routeCoalesced
+        case backendPaused, backendResumed, backendFailed, endpointFamily, routeFailed, bindFailed, bindUpdated
+        case handshakeAttempt, handshakeReply, handshakeCompleted, handshakeExhausted, handshakeSendFailed
+        case response, checkStarted, checkPassed, checkFailed, checkTimeout
         case rebind, refreshed, resolutionFailed, refreshFailed, recoveryConfirmed, recoveryTimeout
     }
     struct Entry: Codable, Equatable, Sendable {
         let date: Date
         let event: Event
         let transport: AutomaticProfileTransport
+        var previous: AutomaticProfileTransport?
+        var seconds: TimeInterval?
+        var family: Family?
+        var stopReason: Int?
+        var automatic: Bool?
+        var attempts: Int?
+    }
+    enum Family: String, Codable, Sendable {
+        case ipv4 = "IPv4", ipv6 = "IPv6", both = "IPv4 + IPv6"
     }
 
     let profileID: UUID
@@ -44,15 +57,15 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
         for entry in events {
             switch entry.event {
             case .checkPassed, .checkTimeout, .checkFailed: return entry
-            case .checkStarted, .pathChanged: return nil
+            case .checkStarted, .pathChanged, .pathLost, .pathRestored: return nil
             default: continue
             }
         }
         return nil
     }
 
-    mutating func add(_ event: Event, at date: Date) {
-        events.insert(Entry(date: date, event: event, transport: transport), at: 0)
+    mutating func add(_ entry: Entry) {
+        events.insert(entry, at: 0)
         events = Array(events.prefix(12))
     }
 }
@@ -72,6 +85,10 @@ struct TunnelHealthMonitor: Sendable {
     private var previous = [String: WireRouteActivityPeerCounters]()
     private var previousTime: TimeInterval?
     private var pathStart: TimeInterval?
+    private var lastNetwork: AutomaticProfileTransport?
+    private var offlineStart: TimeInterval?
+    private var endpointFamily: TunnelHealthSnapshot.Family?
+    private var pending = [TunnelHealthSnapshot.Entry]()
     private var firstSend: TimeInterval?
     private var unansweredSamples = 0
     private var check: Check?
@@ -88,8 +105,34 @@ struct TunnelHealthMonitor: Sendable {
         snapshot = TunnelHealthSnapshot(profileID: profileID, mtu: mtu, supportsCheck: supportsCheck)
     }
 
+    // Only the allowlisted Entry fields can reach disk. Routine route and backend
+    // details belong in history, so they cannot evict a peer check from the live UI.
+    mutating func record(_ event: TunnelHealthSnapshot.Event, at date: Date, live: Bool = false,
+                         previous: AutomaticProfileTransport? = nil, seconds: TimeInterval? = nil,
+                         family: TunnelHealthSnapshot.Family? = nil, stopReason: Int? = nil,
+                         automatic: Bool? = nil, attempts: Int? = nil) {
+        let entry = TunnelHealthSnapshot.Entry(date: date, event: event, transport: snapshot.transport,
+                                               previous: previous, seconds: seconds, family: family,
+                                               stopReason: stopReason, automatic: automatic, attempts: attempts)
+        if live { snapshot.add(entry) }
+        if pending.count == 128 { pending.removeFirst() }
+        pending.append(entry)
+    }
+
+    mutating func drainHistory() -> [TunnelHealthSnapshot.Entry] {
+        defer { pending.removeAll(keepingCapacity: true) }
+        return pending
+    }
+
+    mutating func resolved(_ family: TunnelHealthSnapshot.Family, at date: Date) {
+        guard endpointFamily != family else { return }
+        endpointFamily = family
+        record(.endpointFamily, at: date, family: family)
+    }
+
     mutating func changePath(to transport: AutomaticProfileTransport, now: TimeInterval, date: Date,
                              baseline: [WireRouteActivityPeerCounters] = []) {
+        guard transport != snapshot.transport || (lastNetwork == nil && offlineStart == nil) else { return }
         resetEvidence()
         outageAttempts = 0
         if transport != .unavailable, !baseline.isEmpty {
@@ -102,7 +145,16 @@ struct TunnelHealthMonitor: Sendable {
         snapshot.status = transport == .unavailable ? .offline : .waiting
         snapshot.lastReceived = nil
         snapshot.responseDelay = nil
-        snapshot.add(.pathChanged, at: date)
+        if transport == .unavailable {
+            offlineStart = now
+            record(.pathLost, at: date, live: true, previous: lastNetwork)
+        } else {
+            let gap = offlineStart.map { max(0, now - $0) }
+            record(gap == nil ? .pathChanged : .pathRestored, at: date, live: true,
+                   previous: lastNetwork, seconds: gap)
+            lastNetwork = transport
+            offlineStart = nil
+        }
     }
 
     mutating func unavailable() {
@@ -145,13 +197,13 @@ struct TunnelHealthMonitor: Sendable {
         snapshot.lastCheckAt = date
         checkStart = now
         snapshot.status = .checking
-        snapshot.add(.checkStarted, at: date)
+        record(.checkStarted, at: date, live: true, automatic: kind == .automatic)
         return .handshake
     }
 
     mutating func handshakeFailed(at date: Date) {
         guard check != nil else { return }
-        snapshot.add(.checkFailed, at: date)
+        record(.checkFailed, at: date, live: true, automatic: check == .automatic)
         // A send error is still subject to the grace period before any automatic repair.
     }
 
@@ -162,7 +214,7 @@ struct TunnelHealthMonitor: Sendable {
     }
 
     mutating func endpointResult(_ event: TunnelHealthSnapshot.Event, at date: Date) {
-        snapshot.add(event, at: date)
+        record(event, at: date, live: true)
     }
 
     mutating func sample(_ peers: [WireRouteActivityPeerCounters], now: TimeInterval,
@@ -201,6 +253,7 @@ struct TunnelHealthMonitor: Sendable {
             sent = Self.sum(sent, peer.sentBytes - old.sentBytes)
             if let handshake = peer.lastHandshake, handshake > (old.lastHandshake ?? .distantPast) {
                 newHandshake = true
+                record(.handshakeCompleted, at: handshake)
             }
         }
         snapshot.received = received
@@ -211,12 +264,12 @@ struct TunnelHealthMonitor: Sendable {
             if newHandshake { manualRetryUntil = nil }
             if let pathStart {
                 snapshot.responseDelay = max(0, now - pathStart)
-                snapshot.add(.response, at: date)
+                record(.response, at: date, live: true, seconds: snapshot.responseDelay)
                 self.pathStart = nil
             }
             snapshot.lastReceived = date
             if recoveryStart != nil || outageAttempts > 0 {
-                snapshot.add(.recoveryConfirmed, at: date)
+                record(.recoveryConfirmed, at: date, live: true, attempts: snapshot.attempts)
             }
             firstSend = nil
             unansweredSamples = 0
@@ -224,7 +277,8 @@ struct TunnelHealthMonitor: Sendable {
             outageAttempts = 0
             if newHandshake, check != nil,
                let latest = peers.compactMap(\.lastHandshake).max(), latest > (handshakeFloor ?? .distantPast) {
-                snapshot.add(.checkPassed, at: date)
+                record(.checkPassed, at: date, live: true, seconds: checkStart.map { max(0, now - $0) },
+                       automatic: check == .automatic)
                 check = nil
                 checkStart = nil
             } else if check == .automatic {
@@ -247,7 +301,7 @@ struct TunnelHealthMonitor: Sendable {
             }
             self.check = nil
             self.checkStart = nil
-            snapshot.add(.checkTimeout, at: date)
+            record(.checkTimeout, at: date, live: true, seconds: now - checkStart, automatic: check == .automatic)
             if check == .automatic, recoveryEnabled, firstSend != nil {
                 return recover(now: now, date: date)
             }
@@ -260,7 +314,7 @@ struct TunnelHealthMonitor: Sendable {
         if let recoveryStart {
             guard now - recoveryStart >= Self.checkTimeout else { return nil }
             self.recoveryStart = nil
-            snapshot.add(.recoveryTimeout, at: date)
+            record(.recoveryTimeout, at: date, live: true, attempts: snapshot.attempts)
         }
         if received > 0 || newHandshake {
             snapshot.status = .receiving
@@ -297,7 +351,7 @@ struct TunnelHealthMonitor: Sendable {
         outageAttempts += 1
         snapshot.attempts += 1
         snapshot.status = .recovering
-        snapshot.add(.rebind, at: date)
+        record(.rebind, at: date, live: true, attempts: snapshot.attempts)
         return outageAttempts == 1 ? .rebind : .refreshEndpoint
     }
 
