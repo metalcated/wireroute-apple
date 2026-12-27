@@ -21,6 +21,13 @@ Before installing the branch, use the current build on the same phone and profil
 
 The first reply value measures elapsed time from the observed path change to the first sample with new inbound bytes or a new handshake. It includes idle time and sampling delay. The extension samples approximately every five seconds. For comparable numbers, generate traffic during the switch. Use a separate stopwatch for actual service recovery. Compare upload, download and request latency against the same authorized destination when measuring performance.
 
+## Check the health screen lifecycle
+
+1. With the profile disconnected, open **Tunnel Health**. Expect **Profile inactive** and a disabled **Check peer** button.
+2. Connect the same profile, confirm **Active** on its detail page and reopen **Tunnel Health**. The first refresh should request a sample immediately. A missing response should show **No recent sample**. If the profile stays connected, **Profile inactive** is a failure.
+3. Generate traffic and check that **Last sample** advances. The byte counts cover one sampling interval and can return to zero while the tunnel remains connected.
+4. Go to the Home Screen and return to WireRoute. Reopen the page from the profile as well. Both paths should resume updates without reconnecting. Disconnect and verify that the page clears the previous session's data.
+
 ## What runs in the extension
 
 - One snapshot of peer counters feeds both Activity and health monitoring. A path transition captures fresh starting counters. The extension continues to monitor when the UI is closed and when Activity storage is unavailable.
@@ -41,7 +48,7 @@ The reference was commit `45ef974` on `feature/automatic-profiles`, iOS 1.0.21 b
 | iPhone 17e simulator | Profile screen captured | Opened Tunnel Health, checked inactive state, toggled recovery, reopened and restored it, opened Activity |
 | macOS arm64 Debug | — | Passed |
 
-The optional RouterOS test requires its matching local TLS fixture. The simulator uses mock profiles. The signed iPhone app and packet tunnel passed local signature and entitlement verification. Neither was installed on a physical device during this run.
+The optional RouterOS test requires its matching local TLS fixture. The simulator uses mock profiles. In a follow-up test, iOS 1.0.22 build 17 displayed **Profile inactive** for an active profile when its UIKit-hosted view reported a background SwiftUI scene phase. Build 18 passed the connected, disconnected and foreground-resume simulator checks. An iPhone 14 on 5G displayed a live full-tunnel handshake and incoming traffic in build 18. A single sample does not measure handoff speed or recovery.
 
 The pinned Go device package was benchmarked twice with five one-second trials per metric. It runs identical upstream code both times, outside the iOS extension. These medians show variability in the local environment and cannot establish a phone performance improvement or regression.
 

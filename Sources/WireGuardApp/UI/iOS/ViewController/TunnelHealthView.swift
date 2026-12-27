@@ -10,10 +10,10 @@ struct TunnelHealthView: View {
     private let supportsCheck: Bool
     private let routingMode: TunnelRouteMode
     private let configuredMTU: UInt16?
-    @Environment(\.scenePhase) private var phase
+    @State private var foreground = false
     @State private var snapshot: TunnelHealthSnapshot?
     @State private var enabled: Bool
-    @State private var active = false
+    @State private var connection: TunnelStatus
     @State private var requestID: UUID?
     @State private var requestedAt: Date?
     @State private var lastCheck: Date?
@@ -24,6 +24,7 @@ struct TunnelHealthView: View {
         self.tunnel = tunnel
         let profileID = tunnel.activityProfileIdentifier
         self.profileID = profileID
+        _connection = State(initialValue: tunnel.status)
         let configuration = tunnel.tunnelConfiguration
         let peers = configuration?.peers ?? []
         configuredMTU = configuration?.interface.mtu
@@ -35,7 +36,8 @@ struct TunnelHealthView: View {
     }
 
     private var status: TunnelHealthSnapshot.Status? {
-        guard active else { return nil }
+        guard connection != .inactive else { return nil }
+        guard connection == .active else { return .waiting }
         guard let snapshot else { return requestFailed ? .unavailable : .waiting }
         if let date = snapshot.sampledAt, now.timeIntervalSince(date) > TunnelHealthMonitor.maximumSampleGap { return .unavailable }
         return snapshot.status
@@ -51,7 +53,7 @@ struct TunnelHealthView: View {
 
     private var canCheck: Bool {
         guard let snapshot, snapshot.supportsCheck, snapshot.sampledAt != nil,
-              active, requestID == nil, status != .checking, status != .recovering,
+              foreground, connection == .active, requestID == nil, status != .checking, status != .recovering,
               status != .unavailable, status != .offline else { return false }
         return (snapshot.lastCheckAt ?? lastCheck).map { now.timeIntervalSince($0) >= TunnelHealthMonitor.checkTimeout } ?? true
     }
@@ -138,17 +140,32 @@ struct TunnelHealthView: View {
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: WireRouteAppearance.background))
         .tint(Color(uiColor: WireRouteAppearance.signalBlue))
-        .task(id: phase) {
-            guard phase == .active else { return }
+        // This screen is pushed by UIKit. Its SwiftUI scenePhase can remain
+        // background even while the app's single UIWindowScene is active.
+        .onAppear {
+            foreground = UIApplication.shared.applicationState == .active
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { _ in
+            foreground = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)) { _ in
+            pausePolling()
+        }
+        .task(id: foreground) {
+            guard foreground else { return }
             while !Task.isCancelled {
                 refresh(.read)
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
-        .onDisappear {
-            requestID = nil
-            snapshot = nil
-        }
+        .onDisappear { pausePolling() }
+    }
+
+    private func pausePolling() {
+        foreground = false
+        requestID = nil
+        snapshot = nil
+        requestFailed = false
     }
 
     private var mtu: String {
@@ -159,8 +176,9 @@ struct TunnelHealthView: View {
 
     private func refresh(_ action: TunnelHealthRequest.Action) {
         now = Date()
-        active = tunnel.status == .active && tunnel.activityProfileIdentifier == profileID
-        guard active else {
+        guard foreground else { return }
+        connection = tunnel.activityProfileIdentifier == profileID ? tunnel.status : .inactive
+        guard connection == .active else {
             snapshot = nil
             requestID = nil
             lastCheck = nil
