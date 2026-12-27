@@ -29,6 +29,8 @@ Diagnostic logs can contain network interface names, endpoint hostnames or addre
 
 Activity history is written by the packet-tunnel extension to a local SQLite database in the shared app container. It does not contain tunnel keys, endpoints, routes, DNS settings, or packet contents. WireRoute does not upload activity history. You can choose a 1-day, 7-day, or 30-day retention period and clear completed history for an individual profile from its Activity screen.
 
+On iOS, the automatic recovery preference is saved locally by profile. Tunnel Health keeps the latest 12 events in memory for the active profile session, including network type and times. Its diagnostic messages omit peer keys, endpoint addresses, Wi-Fi names and packet contents.
+
 ## Camera and Wi-Fi Information
 
 On iOS, camera access is used only when you choose to scan a WireGuard configuration QR code. The QR code is processed by the app and is not uploaded to the WireRoute project.
@@ -41,6 +43,7 @@ WireRoute makes network connections only to provide user-requested functionality
 
 - VPN traffic is sent to the WireGuard endpoint configured in the selected profile.
 - DNS requests may be sent to DNS servers configured in that profile.
+- On iOS, Check peer and automatic recovery can request a WireGuard handshake from the configured peer. Recovery can also look up the configured endpoint hostname again. These checks use no external test service.
 - On macOS, the optional RouterOS Peer Manager connects over HTTPS to the RouterOS address you enter. It reads the selected router's WireGuard configuration and performs only peer changes that you separately review and confirm.
 - On iOS, the default Nordic map layer loads vector tiles, glyphs, and symbols from OpenFreeMap to render the map area you view. Those HTTPS requests expose ordinary connection metadata, such as your IP address, and the requested map tile coordinates to OpenFreeMap. The map data is derived from OpenMapTiles and OpenStreetMap. Selecting the Detailed layer uses Apple MapKit instead and may make map-rendering requests under Apple's terms.
 - On iOS, if you tap **Locate endpoint** and confirm the disclosure, WireRoute sends the selected profile's resolved public endpoint IP address to ipwho.is over HTTPS. The response can include an approximate city, state or region, country, latitude, and longitude. Private and reserved addresses are rejected before lookup. Results remain in memory for the current app session and are not added to activity history. IP geolocation is inherently approximate and must not be treated as a physical address.

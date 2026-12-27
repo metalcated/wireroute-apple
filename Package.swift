@@ -32,6 +32,7 @@ let package = Package(
                 "go.mod",
                 "go.sum",
                 "api-apple.go",
+                "health_test.go",
                 "Makefile"
             ],
             publicHeadersPath: ".",

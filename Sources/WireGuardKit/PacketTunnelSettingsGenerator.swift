@@ -83,6 +83,13 @@ class PacketTunnelSettingsGenerator {
         return (wgSettings, resolutionResults)
     }
 
+    #if os(iOS)
+    var tunnelMTU: UInt16 {
+        let configured = tunnelConfiguration.interface.mtu ?? 0
+        return configured == 0 ? 1280 : configured
+    }
+    #endif
+
     func generateNetworkSettings() -> NEPacketTunnelNetworkSettings {
         /* iOS requires a tunnel endpoint, whereas in WireGuard it's valid for
          * a tunnel to have no endpoint, or for there to be many endpoints, in
@@ -104,7 +111,7 @@ class PacketTunnelSettingsGenerator {
          */
         if mtu == 0 {
             #if os(iOS)
-            networkSettings.mtu = NSNumber(value: 1280)
+            networkSettings.mtu = NSNumber(value: tunnelMTU)
             #elseif os(macOS)
             networkSettings.tunnelOverheadBytes = 80
             #else

@@ -32,35 +32,47 @@ private final class ActivitySamplingCoordinator: @unchecked Sendable {
         ownerUID: uid_t? = nil
     ) {
         stop()
+        let recorder: WireRouteActivityRecorder?
         do {
             let store = try WireRouteActivityStore(
                 databaseURL: FileManager.activityDatabaseURL(ownerUID: ownerUID)
             )
-            let recorder = WireRouteActivityRecorder(
+            let history = WireRouteActivityRecorder(
                 store: store,
                 profileIdentifier: profileIdentifier,
                 ownerUID: ownerUID
             )
-            try recorder.start(profileName: profileName)
-            let timer = DispatchSource.makeTimerSource(
-                queue: DispatchQueue(label: "WireRouteActivitySampler")
-            )
-            timer.schedule(deadline: .now(), repeating: .seconds(5), leeway: .seconds(1))
-            let coordinator = self
-            timer.setEventHandler {
-                adapter.getRuntimeConfiguration { settings in
-                    guard let settings else { return }
-                    coordinator.record(settings)
-                }
-            }
-            lock.withLock {
-                self.recorder = recorder
-                self.timer = timer
-            }
-            timer.resume()
+            try history.start(profileName: profileName)
+            recorder = history
         } catch {
             wg_log(.error, message: "Activity recording could not start: \(error.localizedDescription)")
+            #if os(macOS)
+            return
+            #else
+            recorder = nil
+            #endif
         }
+
+        // Health must keep working even when the history store is unavailable.
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "WireRouteActivitySampler"))
+        timer.schedule(deadline: .now(), repeating: .seconds(5), leeway: .seconds(1))
+        timer.setEventHandler {
+            #if os(iOS)
+            adapter.sampleActivity(profileID: profileIdentifier) { peers in
+                Self.record(peers, with: recorder)
+            }
+            #else
+            adapter.getRuntimeConfiguration { settings in
+                guard let settings else { return }
+                Self.record(WireRouteActivityRuntimeParser.peerCounters(from: settings), with: recorder)
+            }
+            #endif
+        }
+        lock.withLock {
+            self.timer = timer
+            self.recorder = recorder
+        }
+        timer.resume()
     }
 
     func stop() {
@@ -78,10 +90,9 @@ private final class ActivitySamplingCoordinator: @unchecked Sendable {
         }
     }
 
-    private func record(_ runtimeConfiguration: String) {
-        let recorder = lock.withLock { self.recorder }
+    private static func record(_ peers: [WireRouteActivityPeerCounters], with recorder: WireRouteActivityRecorder?) {
         do {
-            try recorder?.record(runtimeConfiguration: runtimeConfiguration)
+            try recorder?.record(peers: peers)
         } catch {
             wg_log(.error, message: "Activity recording could not save a sample: \(error.localizedDescription)")
         }
@@ -433,6 +444,7 @@ private final class AutomaticProfilesNetworkCoordinator: @unchecked Sendable {
                 tunnelConfiguration: tunnelConfiguration,
                 blockedAddressFamilies: blockedAddressFamilies,
                 dnsProtectionPolicy: dnsProtectionPolicy,
+                activityProfileID: profileID,
                 completionHandler: completion
             )
         } else {
@@ -440,6 +452,7 @@ private final class AutomaticProfilesNetworkCoordinator: @unchecked Sendable {
                 tunnelConfiguration: tunnelConfiguration,
                 blockedAddressFamilies: blockedAddressFamilies,
                 dnsProtectionPolicy: dnsProtectionPolicy,
+                activityProfileID: profileID,
                 completionHandler: completion
             )
         }
@@ -638,7 +651,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         adapter.start(
             tunnelConfiguration: tunnelConfiguration,
             blockedAddressFamilies: blockedAddressFamilies,
-            dnsProtectionPolicy: dnsProtectionPolicy
+            dnsProtectionPolicy: dnsProtectionPolicy,
+            activityProfileID: activityProfileIdentifier
         ) { adapterError in
             guard let adapterError = adapterError else {
                 let interfaceName = adapter.interfaceName ?? "unknown"
@@ -714,6 +728,12 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         guard let completionHandler = completionHandler else { return }
         let completion = NetworkExtensionCallback(completionHandler)
 
+        #if os(iOS)
+        if let request = try? JSONDecoder().decode(TunnelHealthRequest.self, from: messageData) {
+            adapter.readHealth(request) { data in completion(data) }
+            return
+        }
+        #endif
         if messageData.count == 1 && messageData[0] == 0 {
             adapter.getRuntimeConfiguration { settings in
                 var data: Data?

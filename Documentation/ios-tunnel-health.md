@@ -1,0 +1,64 @@
+# Tunnel Health on iPhone
+
+Open **Profiles → the profile → Tunnel Health**. The screen shows live diagnostics for that profile, including when Automatic Profiles owns the connection. Recovery defaults to on for one peer with a configured endpoint. Turn it off here to keep passive monitoring while leaving ordinary WireGuard roaming and system connection rules intact.
+
+## Test on a phone
+
+Before installing the branch, use the current build on the same phone and profile to record a reference handoff if available. A development build shares the app identifier with the installed release. Keep a secure backup of the profile before replacing a release build. Do not delete the app or its VPN configuration for this test.
+
+1. In Xcode open the branch’s **WireGuard.xcodeproj**, select **WireGuardiOS** and the iPhone, then run. Choose a profile whose rules allow both networks for the first test.
+2. Connect on Wi-Fi. Open **Tunnel Health**. Wait for a sample. Tap **Check peer** and look for **New handshake confirmed**. Open a known service behind the tunnel to verify application traffic separately. A handshake alone cannot confirm routing, website access or DNS.
+3. Turn **Automatic recovery** off. Keep a transfer or repeated requests going to that service. Disable Wi-Fi, wait for cellular, then restore Wi-Fi. Check the network label, time to first incoming traffic, service availability and recovery attempts. Keep the app open for one round and background it for another.
+4. Repeat with recovery on, using the same destination. Repeat in split and full mode with an address routed through both modes. A normal transition can show zero recovery attempts. Compare three runs per direction under similar conditions.
+5. Test a quiet tunnel, a manual disconnect and a trusted Wi-Fi network separately. Quiet traffic should not trigger a repair. A manual disconnect must stay disconnected unless an existing on-demand rule activates. When testing automatic ownership without a manual override, a trusted-network disconnect should remain in effect. If a rule changes profiles, open the newly active profile. Each session has its own history.
+6. If a stall occurs, capture **Recent events** before disconnecting. Record the times, direction, route mode, status and whether the service came back. Redact any identifying profile names. Do not send keys, configuration exports or unredacted logs.
+
+| Run | Mode | Recovery | Direction | First incoming sample | Service usable after | Attempts | DNS and transfer outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Reference build | | Existing behavior | | N/A | | N/A | |
+| Phase 1 | | Off | | | | | |
+| Phase 1 | | On | | | | | |
+
+The first reply value measures elapsed time from the observed path change to the first sample with new inbound bytes or a new handshake. It includes idle time and sampling delay. The extension samples approximately every five seconds. For comparable numbers, generate traffic during the switch. Use a separate stopwatch for actual service recovery. Compare upload, download and request latency against the same authorized destination when measuring performance.
+
+## What runs in the extension
+
+- One snapshot of peer counters feeds both Activity and health monitoring. A path transition captures fresh starting counters. The extension continues to monitor when the UI is closed and when Activity storage is unavailable.
+- The monitor requires repeated outbound activity above 64 bytes per interval for at least 15 seconds with no incoming progress. Idle peers and old handshake times alone do not qualify. A manual check or an automatic check requests a normal WireGuard handshake and waits about 15 seconds. Only a newer handshake confirms the check. Incoming traffic can cancel automatic repair even without a fresh handshake.
+- A failed automatic check can request a socket rebind. A second failed check after a cooldown can also refresh the original endpoint from the profile. Repairs are separated by at least 60 seconds and capped at two per continuous outage on a path. The extension stops escalating on resumed traffic. No other profile or endpoint is selected. The tunnel stays installed throughout these actions, with the existing DNS policy, routes, MTU and blocked families.
+- The recovery switch is stored in shared app group preferences. Disabling it stops new repair actions. It does not cancel a handshake already sent. Manual checks can cause normal WireGuard retries. Multiple peers and profiles without a configured endpoint are observation-only. The app makes no external connectivity probes.
+- The last 12 events stay in memory for the current session. Returning to the screen reads the existing session. A stop, profile replacement or new session clears these events. Activity history remains separate.
+
+## Local baseline and regression results
+
+The reference was commit `45ef974` on `feature/automatic-profiles`, iOS 1.0.21 build 16. Both builds used Xcode 27.3 and Swift 6.4.4 on Apple silicon. Device throughput, battery impact, DNS and carrier transitions remain unmeasured.
+
+| Local verification | Reference | Phase 1 |
+| --- | --- | --- |
+| Swift package tests | 104 passed, 1 skipped | 119 passed, 1 skipped |
+| iOS device and simulator builds | Passed | Passed, including development signing on device build |
+| Repeated WireGuard handshake and delivery across rebind | — | Five successful in-memory peer trials |
+| iPhone 17e simulator | Profile screen captured | Opened Tunnel Health, checked inactive state, toggled recovery, reopened and restored it, opened Activity |
+| macOS arm64 Debug | — | Passed |
+
+The optional RouterOS test requires its matching local TLS fixture. The simulator uses mock profiles. The signed iPhone app and packet tunnel passed local signature and entitlement verification. Neither was installed on a physical device during this run.
+
+The pinned Go device package was benchmarked twice with five one-second trials per metric. It runs identical upstream code both times, outside the iOS extension. These medians show variability in the local environment and cannot establish a phone performance improvement or regression.
+
+| Mac loopback benchmark | Before edits | After edits |
+| --- | ---: | ---: |
+| Ping and return | 50.786 µs | 54.721 µs |
+| Throughput test time per packet | 9.870 µs | 10.177 µs |
+| Runtime configuration read | 0.877 µs | 0.923 µs |
+
+An optimized Swift comparison used a fixed synthetic peer and 10,000 iterations per run, alternating the unchanged parser and Activity accumulator with that same path plus health evaluation. Across five measured runs after warmup, median processing time was 6.574 µs and 6.926 µs per sample respectively. This excludes IPC, database writes, networking, UI and preferences.
+
+Run the local checks from the project root with an appropriate build scratch directory.
+
+```sh
+swift test --scratch-path "$SCRATCH/swift"
+cd Sources/WireGuardKitGo
+go test -mod=readonly -run '^TestHealthHandshake$' -count=5
+go test -mod=readonly golang.zx2c4.com/wireguard/device -run '^TestTwoDevicePing$' \
+  -bench '^Benchmark(Latency|Throughput|UAPIGet)$' -benchtime=1s -count=5
+```

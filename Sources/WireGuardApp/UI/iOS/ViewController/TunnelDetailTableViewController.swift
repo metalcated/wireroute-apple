@@ -1529,7 +1529,7 @@ extension TunnelDetailTableViewController {
         case .status:
             return 1
         case .activity:
-            return 1
+            return 2
         case .routing:
             return 1
         case .dnsProtection:
@@ -1566,6 +1566,14 @@ extension TunnelDetailTableViewController {
             return statusCell(for: tableView, at: indexPath)
         case .activity:
             let cell: ProfileActionCardCell = tableView.dequeueReusableCell(for: indexPath)
+            if indexPath.row == 1 {
+                cell.configure(
+                    title: tr("healthTitle"),
+                    detail: tr("healthSubtitle"),
+                    symbolName: "waveform.path.ecg"
+                )
+                return cell
+            }
             cell.configure(
                 title: tr("activityTitle"),
                 detail: tr("activityOpenMonitorDescription"),
@@ -1850,10 +1858,15 @@ extension TunnelDetailTableViewController {
         if case .dnsProtection = sections[indexPath.section] {
             presentDNSProtection()
         } else if case .activity = sections[indexPath.section] {
-            navigationController?.pushViewController(
-                ActivityMonitorViewController(tunnel: tunnel),
-                animated: true
-            )
+            if indexPath.row == 1 {
+                let host = UIHostingController(rootView: TunnelHealthView(tunnel: tunnel))
+                host.title = tr("healthTitle")
+                host.navigationItem.largeTitleDisplayMode = .never
+                host.view.backgroundColor = WireRouteAppearance.background
+                navigationController?.pushViewController(host, animated: true)
+            } else {
+                navigationController?.pushViewController(ActivityMonitorViewController(tunnel: tunnel), animated: true)
+            }
         } else if case .onDemand = sections[indexPath.section],
             case .onDemand = TunnelDetailTableViewController.onDemandFields[indexPath.row] {
             presentOnDemandConfiguration()

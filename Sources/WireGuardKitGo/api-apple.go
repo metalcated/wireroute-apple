@@ -173,6 +173,28 @@ func wgGetConfig(tunnelHandle int32) *C.char {
 	return C.CString(settings)
 }
 
+// Request a normal WireGuard handshake for an existing peer. A nil error
+// includes WireGuard's rate-limited case. Only a later handshake timestamp
+// confirms that the peer replied.
+//
+//export wgRequestHandshake
+func wgRequestHandshake(tunnelHandle int32, publicKey *C.char) bool {
+	return publicKey != nil && requestHandshake(tunnelHandle, C.GoString(publicKey))
+}
+
+func requestHandshake(tunnelHandle int32, publicKey string) bool {
+	dev, ok := tunnelHandles[tunnelHandle]
+	if !ok {
+		return false
+	}
+	var key device.NoisePublicKey
+	if key.FromHex(publicKey) != nil {
+		return false
+	}
+	peer := dev.LookupPeer(key)
+	return peer != nil && peer.SendHandshakeInitiation(false) == nil
+}
+
 //export wgBumpSockets
 func wgBumpSockets(tunnelHandle int32) {
 	dev, ok := tunnelHandles[tunnelHandle]

@@ -2817,6 +2817,34 @@ class TunnelContainer: NSObject {
         super.init()
     }
 
+    #if os(iOS)
+    func readTunnelHealth(_ action: TunnelHealthRequest.Action,
+                          completion: @escaping @MainActor @Sendable (TunnelHealthSnapshot?) -> Void) {
+        let profileID = activityProfileIdentifier
+        let session = automaticProfilesSession ?? (tunnelProvider.connection as? NETunnelProviderSession)
+        guard status == .active, let session, session.status == .connected else {
+            completion(nil)
+            return
+        }
+        do {
+            let request = TunnelHealthRequest(profileID: profileID, action: action)
+            try session.sendProviderMessage(JSONEncoder().encode(request)) { [weak self] data in
+                Task { @MainActor in
+                    guard let self, self.status == .active, self.activityProfileIdentifier == profileID,
+                          let data, let snapshot = try? JSONDecoder().decode(TunnelHealthSnapshot.self, from: data),
+                          snapshot.profileID == profileID else {
+                        completion(nil)
+                        return
+                    }
+                    completion(snapshot)
+                }
+            }
+        } catch {
+            completion(nil)
+        }
+    }
+    #endif
+
     func getRuntimeTunnelConfiguration(
         completionHandler: @escaping @MainActor @Sendable (TunnelConfiguration?) -> Void
     ) {

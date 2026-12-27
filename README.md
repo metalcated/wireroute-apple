@@ -18,6 +18,12 @@ WireRoute records per-profile connection activity in a local SQLite database ins
 - Completed history can be cleared per profile from an in-app confirmation modal.
 - Activity history does not store tunnel keys, endpoints, routes, or DNS settings and is never uploaded by WireRoute.
 
+## Tunnel Health on iPhone
+
+Open **Profiles → a profile → Tunnel Health** to inspect the active path, handshake, traffic samples and recovery events. **Check peer** requests a WireGuard handshake. **Automatic recovery** is enabled per eligible profile and can be turned off here. Only profiles with a single peer and a configured endpoint support active checks and recovery. All profiles support passive monitoring.
+
+See the [iPhone handoff test plan and local baseline](Documentation/ios-tunnel-health.md).
+
 ## Support, Privacy, and Legal
 
 - [Approve the macOS Network Extension after a DMG install](Documentation/macos-system-extension-approval.md)

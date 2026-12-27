@@ -586,10 +586,9 @@ final class WireRouteActivityRecorder: @unchecked Sendable {
         }
     }
 
-    func record(runtimeConfiguration: String, at date: Date = Date()) throws {
+    func record(peers: [WireRouteActivityPeerCounters], at date: Date = Date()) throws {
         try lock.withLock {
             guard let sessionID else { return }
-            let peers = WireRouteActivityRuntimeParser.peerCounters(from: runtimeConfiguration)
             let delta = accumulator.sample(peers: peers, at: date)
             try store.append(
                 delta,

@@ -89,6 +89,10 @@ public final class WireGuardAdapter: @unchecked Sendable {
     /// Adapter state.
     private var state: State = .stopped
 
+    #if os(iOS) && !SWIFT_PACKAGE
+    private var health: TunnelHealthSession?
+    #endif
+
     /// Tunnel device file descriptor.
     private var tunnelFileDescriptor: Int32? {
         var ctlInfo = ctl_info()
@@ -211,6 +215,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
         tunnelConfiguration: TunnelConfiguration,
         blockedAddressFamilies: BlockedAddressFamilies = [],
         dnsProtectionPolicy: DNSProtectionPolicy = .profile,
+        activityProfileID: UUID? = nil,
         completionHandler: @escaping @Sendable (WireGuardAdapterError?) -> Void
     ) {
         workQueue.async {
@@ -241,6 +246,12 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     settingsGenerator
                 )
                 self.networkMonitor = networkMonitor
+                #if os(iOS) && !SWIFT_PACKAGE
+                self.health = activityProfileID.map { TunnelHealthSession(profileID: $0, generator: settingsGenerator) }
+                if let path = self.networkMonitor?.currentPath {
+                    self.health?.observe(path, baseline: self.currentCounters())
+                }
+                #endif
                 completionHandler(nil)
             } catch let error as WireGuardAdapterError {
                 networkMonitor.cancel()
@@ -270,6 +281,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
             self.networkMonitor?.cancel()
             self.networkMonitor = nil
 
+            #if os(iOS) && !SWIFT_PACKAGE
+            self.health = nil
+            #endif
             self.state = .stopped
 
             completionHandler(nil)
@@ -284,6 +298,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
         tunnelConfiguration: TunnelConfiguration,
         blockedAddressFamilies: BlockedAddressFamilies = [],
         dnsProtectionPolicy: DNSProtectionPolicy = .profile,
+        activityProfileID: UUID? = nil,
         completionHandler: @escaping @Sendable (WireGuardAdapterError?) -> Void
     ) {
         workQueue.async {
@@ -327,6 +342,12 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     fatalError()
                 }
 
+                #if os(iOS) && !SWIFT_PACKAGE
+                self.health = activityProfileID.map { TunnelHealthSession(profileID: $0, generator: settingsGenerator) }
+                if let path = self.networkMonitor?.currentPath {
+                    self.health?.observe(path, baseline: self.currentCounters())
+                }
+                #endif
                 completionHandler(nil)
             } catch let error as WireGuardAdapterError {
                 completionHandler(error)
@@ -473,6 +494,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
             wgBumpSockets(handle)
         }
         #elseif os(iOS)
+        #if !SWIFT_PACKAGE
+        health?.observe(path, baseline: currentCounters())
+        #endif
         switch self.state {
         case .started(let handle, let settingsGenerator):
             if path.status.isSatisfiable {
@@ -537,3 +561,82 @@ private extension Network.NWPath.Status {
         }
     }
 }
+
+#if os(iOS) && !SWIFT_PACKAGE
+extension WireGuardAdapter {
+    private func currentCounters() -> [WireRouteActivityPeerCounters] {
+        guard case .started(let handle, _) = state, let settings = wgGetConfig(handle) else { return [] }
+        defer { free(settings) }
+        return WireRouteActivityRuntimeParser.peerCounters(from: String(cString: settings))
+    }
+
+    /// Reuse the activity sample and the existing serial adapter queue. Ignore late ticks
+    /// from a previous profile, even when both profiles share WireGuard keys.
+    func sampleActivity(profileID: UUID, completion: @escaping @Sendable ([WireRouteActivityPeerCounters]) -> Void) {
+        getRuntimeConfiguration { [weak self] settings in
+            guard let self, let health, health.monitor.snapshot.profileID == profileID else { return }
+            guard let settings, case .started(let handle, let generator) = state else {
+                health.unavailable()
+                return
+            }
+            let peers = WireRouteActivityRuntimeParser.peerCounters(from: settings)
+            if health.sample(peers, handle: handle), let revision = health.revision {
+                refreshEndpoint(generator: generator, revision: revision)
+            }
+            completion(peers)
+        }
+    }
+
+    func readHealth(_ request: TunnelHealthRequest, completion: @escaping @Sendable (Data?) -> Void) {
+        workQueue.async { [weak self] in
+            guard let self, let health, health.monitor.snapshot.profileID == request.profileID else {
+                completion(nil)
+                return
+            }
+            if request.action == .check, case .started(let handle, _) = state {
+                health.check(handle, peers: currentCounters())
+            }
+            completion(try? JSONEncoder().encode(health.monitor.snapshot))
+        }
+    }
+
+    /// Resolve the original configured hostname off the adapter queue. Stopping, changing
+    /// profile/path or receiving traffic invalidates the result before any endpoint edit.
+    private func refreshEndpoint(generator: PacketTunnelSettingsGenerator, revision: UUID) {
+        let configuration = generator.tunnelConfiguration
+        guard let endpoint = configuration.peers.first?.endpoint else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let resolved = DNSResolver.resolveSync(endpoints: [endpoint])
+            self?.workQueue.async { [weak self] in
+                guard let self, let health, health.revision == revision, health.recoveryEnabled,
+                      case .started(let handle, let current) = state,
+                      current.tunnelConfiguration === configuration else { return }
+                // Traffic may already have resumed between the last sample and DNS completion.
+                guard let peer = currentCounters().first,
+                      health.monitor.stillAwaitingResponse(from: peer) else { return }
+                guard case .success(let address)? = resolved[0] else {
+                    health.refreshed(.resolutionFailed)
+                    return
+                }
+                let refreshed = PacketTunnelSettingsGenerator(
+                    tunnelConfiguration: configuration, resolvedEndpoints: [address],
+                    blockedAddressFamilies: current.blockedAddressFamilies,
+                    dnsProtectionPolicy: current.dnsProtectionPolicy
+                )
+                let (settings, results) = refreshed.endpointUapiConfiguration()
+                guard case .success? = results[0] else {
+                    health.refreshed(.resolutionFailed)
+                    return
+                }
+                guard wgSetConfig(handle, settings) == 0 else {
+                    health.refreshed(.refreshFailed)
+                    return
+                }
+                wgDisableSomeRoamingForBrokenMobileSemantics(handle)
+                state = .started(handle, refreshed)
+                health.refreshed(.refreshed)
+            }
+        }
+    }
+}
+#endif

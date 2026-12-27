@@ -64,6 +64,7 @@
 		585B10942577E294004F691E /* key.c in Sources */ = {isa = PBXBuildFile; fileRef = 585B10572577E293004F691E /* key.c */; };
 		585B10952577E294004F691E /* key.c in Sources */ = {isa = PBXBuildFile; fileRef = 585B10572577E293004F691E /* key.c */; };
 		5892BFA025558288000E678D /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5892BF9F25558288000E678D /* PacketTunnelProvider.swift */; };
+		A74000000000000000000051 /* TunnelHealthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000005 /* TunnelHealthSession.swift */; };
 		5892BFA125558288000E678D /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5892BF9F25558288000E678D /* PacketTunnelProvider.swift */; };
 		58BA78D52577F9C6006FAEA0 /* libwg-go.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 58DB6CD52577F95D00FB6B73 /* libwg-go.a */; };
 		58DB6CD62577F95D00FB6B73 /* libwg-go.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 58DB6CD52577F95D00FB6B73 /* libwg-go.a */; };
@@ -215,8 +216,10 @@
 		6FFA5DA42197085D0001E2F7 /* ActivateOnDemandOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFA5DA32197085D0001E2F7 /* ActivateOnDemandOption.swift */; };
 		6FFACD2021E4D8D500E9A2A5 /* ParseError+WireGuardAppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFACD1E21E4D89600E9A2A5 /* ParseError+WireGuardAppError.swift */; };
 		A71000000000000000000011 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
+		A74000000000000000000011 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
 		A71000000000000000000012 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A71000000000000000000013 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
+		A74000000000000000000013 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
 		A71000000000000000000014 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A71000000000000000000052 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
 		A71000000000000000000053 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
@@ -229,6 +232,7 @@
 		A71000000000000000000023 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000002 /* ActivityMonitor.swift */; };
 		A71000000000000000000024 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000002 /* ActivityMonitor.swift */; };
 		A71000000000000000000031 /* ActivityMonitorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000003 /* ActivityMonitorViewController.swift */; };
+		A74000000000000000000031 /* TunnelHealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000003 /* TunnelHealthView.swift */; };
 		A71000000000000000000032 /* ActivityMonitorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000004 /* ActivityMonitorViewController.swift */; };
 		C0DE00000000000000000011 /* IPFamily.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* IPFamily.swift */; };
 		C0DE00000000000000000012 /* RoutePrefix.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000002 /* RoutePrefix.swift */; };
@@ -346,6 +350,7 @@
 		585B10572577E293004F691E /* key.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = key.c; sourceTree = "<group>"; };
 		585B10592577E293004F691E /* x25519.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = x25519.h; sourceTree = "<group>"; };
 		5892BF9F25558288000E678D /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		A74000000000000000000005 /* TunnelHealthSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelHealthSession.swift; sourceTree = "<group>"; };
 		58DB6CD52577F95D00FB6B73 /* libwg-go.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = "libwg-go.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5F45417C21C1B23600994C13 /* UITableViewCell+Reuse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UITableViewCell+Reuse.swift"; sourceTree = "<group>"; };
 		5F45418B21C2D48200994C13 /* TunnelEditKeyValueCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelEditKeyValueCell.swift; sourceTree = "<group>"; };
@@ -484,10 +489,12 @@
 		6FFA5DA32197085D0001E2F7 /* ActivateOnDemandOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivateOnDemandOption.swift; sourceTree = "<group>"; };
 		6FFACD1E21E4D89600E9A2A5 /* ParseError+WireGuardAppError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ParseError+WireGuardAppError.swift"; sourceTree = "<group>"; };
 		A71000000000000000000001 /* ActivityMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMetrics.swift; sourceTree = "<group>"; };
+		A74000000000000000000001 /* TunnelHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelHealth.swift; sourceTree = "<group>"; };
 		A71000000000000000000051 /* AutomaticProfilePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticProfilePolicy.swift; sourceTree = "<group>"; };
 		A72000000000000000000001 /* AutomaticProfilesEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticProfilesEditor.swift; sourceTree = "<group>"; };
 		A71000000000000000000002 /* ActivityMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitor.swift; sourceTree = "<group>"; };
 		A71000000000000000000003 /* ActivityMonitorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitorViewController.swift; sourceTree = "<group>"; };
+		A74000000000000000000003 /* TunnelHealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelHealthView.swift; sourceTree = "<group>"; };
 		A71000000000000000000004 /* ActivityMonitorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitorViewController.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000001 /* IPFamily.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPFamily.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000002 /* RoutePrefix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePrefix.swift; sourceTree = "<group>"; };
@@ -602,6 +609,7 @@
 			isa = PBXGroup;
 			children = (
 				A71000000000000000000003 /* ActivityMonitorViewController.swift */,
+				A74000000000000000000003 /* TunnelHealthView.swift */,
 				6F7774E321718281006A79B3 /* TunnelsListTableViewController.swift */,
 				6F7774F221774263006A79B3 /* TunnelEditTableViewController.swift */,
 				6FDEF7E52185EFAF00D8FBF6 /* QRScanViewController.swift */,
@@ -642,6 +650,7 @@
 				6F5D0C3421839E37000F85AD /* WireGuardNetworkExtension-Bridging-Header.h */,
 				6FFA5D9F21958ECC0001E2F7 /* ErrorNotifier.swift */,
 				5892BF9F25558288000E678D /* PacketTunnelProvider.swift */,
+				A74000000000000000000005 /* TunnelHealthSession.swift */,
 			);
 			name = WireGuardNetworkExtension;
 			path = Sources/WireGuardNetworkExtension;
@@ -897,6 +906,7 @@
 			children = (
 				A73000000000000000000001 /* MacOSVPNRegistrationRepair.swift */,
 				A71000000000000000000001 /* ActivityMetrics.swift */,
+				A74000000000000000000001 /* TunnelHealth.swift */,
 				A71000000000000000000051 /* AutomaticProfilePolicy.swift */,
 				C0DE00000000000000000001 /* IPFamily.swift */,
 				C0DE00000000000000000002 /* RoutePrefix.swift */,
@@ -1388,6 +1398,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A71000000000000000000013 /* ActivityMetrics.swift in Sources */,
+				A74000000000000000000013 /* TunnelHealth.swift in Sources */,
 				A71000000000000000000054 /* AutomaticProfilePolicy.swift in Sources */,
 				A71000000000000000000023 /* ActivityMonitor.swift in Sources */,
 				6FF3527021C240160008484E /* ringlogger.c in Sources */,
@@ -1411,6 +1422,7 @@
 				5F9696AE21CD6F72008063FE /* String+ArrayConversion.swift in Sources */,
 				585B10632577E293004F691E /* DNSServer.swift in Sources */,
 				5892BFA025558288000E678D /* PacketTunnelProvider.swift in Sources */,
+				A74000000000000000000051 /* TunnelHealthSession.swift in Sources */,
 				585B108B2577E294004F691E /* Endpoint.swift in Sources */,
 				585B10732577E294004F691E /* Array+ConcurrentMap.swift in Sources */,
 			);
@@ -1559,9 +1571,11 @@
 			files = (
 				A72000000000000000000011 /* AutomaticProfilesEditor.swift in Sources */,
 				A71000000000000000000011 /* ActivityMetrics.swift in Sources */,
+				A74000000000000000000011 /* TunnelHealth.swift in Sources */,
 				A71000000000000000000052 /* AutomaticProfilePolicy.swift in Sources */,
 				A71000000000000000000021 /* ActivityMonitor.swift in Sources */,
 				A71000000000000000000031 /* ActivityMonitorViewController.swift in Sources */,
+				A74000000000000000000031 /* TunnelHealthView.swift in Sources */,
 				C0DE00000000000000000011 /* IPFamily.swift in Sources */,
 				C0DE00000000000000000012 /* RoutePrefix.swift in Sources */,
 				C0DE00000000000000000013 /* TunnelRoutingPolicy.swift in Sources */,
