@@ -1818,8 +1818,6 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.22;
-				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_MACOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.gnet.wireroute.dev;
 				PRODUCT_NAME = WireRoute;
@@ -1846,8 +1844,6 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.22;
-				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_MACOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.gnet.wireroute;
 				PRODUCT_NAME = WireRoute;
@@ -2087,8 +2083,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.22;
-				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.gnet.wireroute;
 				PRODUCT_NAME = WireRoute;
@@ -2110,8 +2104,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.22;
-				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.gnet.wireroute;
 				PRODUCT_NAME = WireRoute;
