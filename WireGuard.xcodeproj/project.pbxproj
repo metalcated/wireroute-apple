@@ -3,18 +3,10 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 51;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C0DE10000000000000000011 /* RouterOSClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000001 /* RouterOSClient.swift */; };
-		C0DE10000000000000000012 /* RouterOSModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000002 /* RouterOSModels.swift */; };
-		C0DE10000000000000000013 /* RouterOSCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* RouterOSCredentialStore.swift */; };
-		C0DE10000000000000000014 /* RouterOSManagerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000004 /* RouterOSManagerViewController.swift */; };
-		C0DE10000000000000000015 /* RouterOSProvisioning.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000005 /* RouterOSProvisioning.swift */; };
-		C0DE10000000000000000016 /* RouterOSPeerSetupViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000006 /* RouterOSPeerSetupViewController.swift */; };
-		C0DE10000000000000000017 /* RouterOSTLS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000007 /* RouterOSTLS.swift */; };
-		C0DE10000000000000000018 /* RouterOSCertificateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000008 /* RouterOSCertificateStore.swift */; };
 		58233BCF2591F842002060A8 /* NotificationToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58233BCE2591F842002060A8 /* NotificationToken.swift */; };
 		58233BD02591F842002060A8 /* NotificationToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58233BCE2591F842002060A8 /* NotificationToken.swift */; };
 		585B105A2577E293004F691E /* InterfaceConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 585B10462577E293004F691E /* InterfaceConfiguration.swift */; };
@@ -143,7 +135,6 @@
 		6F9B8A8E223398610041B9C4 /* SSIDOptionDetailTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9B8A8D223398610041B9C4 /* SSIDOptionDetailTableViewController.swift */; };
 		6FADE96C2254B8C300B838A4 /* UnusableTunnelDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FADE96A2254A6C200B838A4 /* UnusableTunnelDetailViewController.swift */; };
 		6FB1017921C57DE600766195 /* MockTunnels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB1017821C57DE600766195 /* MockTunnels.swift */; };
-		C0DE10000000000000000019 /* MockTunnels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB1017821C57DE600766195 /* MockTunnels.swift */; };
 		6FB17946222FD5960018AE71 /* OnDemandWiFiControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB17945222FD5960018AE71 /* OnDemandWiFiControls.swift */; };
 		6FB1BD6021D2607A00A991BF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB1BD5F21D2607A00A991BF /* AppDelegate.swift */; };
 		6FB1BD6221D2607E00A991BF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6FB1BD6121D2607E00A991BF /* Assets.xcassets */; };
@@ -221,12 +212,6 @@
 		A71000000000000000000013 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A74000000000000000000013 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
 		A71000000000000000000014 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
-		A71000000000000000000052 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
-		A71000000000000000000053 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
-		A71000000000000000000054 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
-		A71000000000000000000055 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
-		A72000000000000000000011 /* AutomaticProfilesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72000000000000000000001 /* AutomaticProfilesEditor.swift */; };
-		A72000000000000000000012 /* AutomaticProfilesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72000000000000000000001 /* AutomaticProfilesEditor.swift */; };
 		A71000000000000000000021 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000002 /* ActivityMonitor.swift */; };
 		A71000000000000000000022 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000002 /* ActivityMonitor.swift */; };
 		A71000000000000000000023 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000002 /* ActivityMonitor.swift */; };
@@ -234,6 +219,13 @@
 		A71000000000000000000031 /* ActivityMonitorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000003 /* ActivityMonitorViewController.swift */; };
 		A74000000000000000000031 /* TunnelHealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000003 /* TunnelHealthView.swift */; };
 		A71000000000000000000032 /* ActivityMonitorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000004 /* ActivityMonitorViewController.swift */; };
+		A71000000000000000000052 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
+		A71000000000000000000053 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
+		A71000000000000000000054 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
+		A71000000000000000000055 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
+		A72000000000000000000011 /* AutomaticProfilesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72000000000000000000001 /* AutomaticProfilesEditor.swift */; };
+		A72000000000000000000012 /* AutomaticProfilesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72000000000000000000001 /* AutomaticProfilesEditor.swift */; };
+		A73000000000000000000002 /* MacOSVPNRegistrationRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = A73000000000000000000001 /* MacOSVPNRegistrationRepair.swift */; };
 		C0DE00000000000000000011 /* IPFamily.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* IPFamily.swift */; };
 		C0DE00000000000000000012 /* RoutePrefix.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000002 /* RoutePrefix.swift */; };
 		C0DE00000000000000000013 /* TunnelRoutingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000003 /* TunnelRoutingPolicy.swift */; };
@@ -244,8 +236,16 @@
 		C0DE00000000000000000023 /* TunnelRoutingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000003 /* TunnelRoutingPolicy.swift */; };
 		C0DE00000000000000000024 /* RoutingPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000004 /* RoutingPlan.swift */; };
 		C0DE00000000000000000025 /* TunnelRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000005 /* TunnelRouting.swift */; };
+		C0DE10000000000000000011 /* RouterOSClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000001 /* RouterOSClient.swift */; };
+		C0DE10000000000000000012 /* RouterOSModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000002 /* RouterOSModels.swift */; };
+		C0DE10000000000000000013 /* RouterOSCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* RouterOSCredentialStore.swift */; };
+		C0DE10000000000000000014 /* RouterOSManagerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000004 /* RouterOSManagerViewController.swift */; };
+		C0DE10000000000000000015 /* RouterOSProvisioning.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000005 /* RouterOSProvisioning.swift */; };
+		C0DE10000000000000000016 /* RouterOSPeerSetupViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000006 /* RouterOSPeerSetupViewController.swift */; };
+		C0DE10000000000000000017 /* RouterOSTLS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000007 /* RouterOSTLS.swift */; };
+		C0DE10000000000000000018 /* RouterOSCertificateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000008 /* RouterOSCertificateStore.swift */; };
+		C0DE10000000000000000019 /* MockTunnels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB1017821C57DE600766195 /* MockTunnels.swift */; };
 		C0DE20000000000000000001 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE20000000000000000003 /* MapLibre */; };
-		A73000000000000000000002 /* MacOSVPNRegistrationRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = A73000000000000000000001 /* MacOSVPNRegistrationRepair.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -323,14 +323,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		C0DE10000000000000000001 /* RouterOSClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSClient.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000002 /* RouterOSModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSModels.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000003 /* RouterOSCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSCredentialStore.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000004 /* RouterOSManagerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSManagerViewController.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000005 /* RouterOSProvisioning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSProvisioning.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000006 /* RouterOSPeerSetupViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSPeerSetupViewController.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000007 /* RouterOSTLS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSTLS.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000008 /* RouterOSCertificateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSCertificateStore.swift; sourceTree = "<group>"; };
 		58233BCE2591F842002060A8 /* NotificationToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationToken.swift; sourceTree = "<group>"; };
 		585B10462577E293004F691E /* InterfaceConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InterfaceConfiguration.swift; sourceTree = "<group>"; };
 		585B10472577E293004F691E /* PeerConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PeerConfiguration.swift; sourceTree = "<group>"; };
@@ -490,18 +482,26 @@
 		6FFACD1E21E4D89600E9A2A5 /* ParseError+WireGuardAppError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ParseError+WireGuardAppError.swift"; sourceTree = "<group>"; };
 		A71000000000000000000001 /* ActivityMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMetrics.swift; sourceTree = "<group>"; };
 		A74000000000000000000001 /* TunnelHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelHealth.swift; sourceTree = "<group>"; };
-		A71000000000000000000051 /* AutomaticProfilePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticProfilePolicy.swift; sourceTree = "<group>"; };
-		A72000000000000000000001 /* AutomaticProfilesEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticProfilesEditor.swift; sourceTree = "<group>"; };
 		A71000000000000000000002 /* ActivityMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitor.swift; sourceTree = "<group>"; };
 		A71000000000000000000003 /* ActivityMonitorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitorViewController.swift; sourceTree = "<group>"; };
 		A74000000000000000000003 /* TunnelHealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelHealthView.swift; sourceTree = "<group>"; };
 		A71000000000000000000004 /* ActivityMonitorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitorViewController.swift; sourceTree = "<group>"; };
+		A71000000000000000000051 /* AutomaticProfilePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticProfilePolicy.swift; sourceTree = "<group>"; };
+		A72000000000000000000001 /* AutomaticProfilesEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticProfilesEditor.swift; sourceTree = "<group>"; };
+		A73000000000000000000001 /* MacOSVPNRegistrationRepair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOSVPNRegistrationRepair.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000001 /* IPFamily.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPFamily.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000002 /* RoutePrefix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePrefix.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000003 /* TunnelRoutingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelRoutingPolicy.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000004 /* RoutingPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutingPlan.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000005 /* TunnelRouting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelRouting.swift; sourceTree = "<group>"; };
-		A73000000000000000000001 /* MacOSVPNRegistrationRepair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOSVPNRegistrationRepair.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000001 /* RouterOSClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSClient.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000002 /* RouterOSModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSModels.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000003 /* RouterOSCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSCredentialStore.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000004 /* RouterOSManagerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSManagerViewController.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000005 /* RouterOSProvisioning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSProvisioning.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000006 /* RouterOSPeerSetupViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSPeerSetupViewController.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000007 /* RouterOSTLS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSTLS.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000008 /* RouterOSCertificateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSCertificateStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -543,18 +543,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		C0DE10000000000000000021 /* RouterOSKit */ = {
-			isa = PBXGroup;
-			children = (
-				C0DE10000000000000000001 /* RouterOSClient.swift */,
-				C0DE10000000000000000002 /* RouterOSModels.swift */,
-				C0DE10000000000000000005 /* RouterOSProvisioning.swift */,
-				C0DE10000000000000000007 /* RouterOSTLS.swift */,
-			);
-			name = RouterOSKit;
-			path = Sources/RouterOSKit;
-			sourceTree = "<group>";
-		};
 		585B10452577E293004F691E /* WireGuardKit */ = {
 			isa = PBXGroup;
 			children = (
@@ -917,6 +905,18 @@
 			path = Sources/WireRouteCore;
 			sourceTree = "<group>";
 		};
+		C0DE10000000000000000021 /* RouterOSKit */ = {
+			isa = PBXGroup;
+			children = (
+				C0DE10000000000000000001 /* RouterOSClient.swift */,
+				C0DE10000000000000000002 /* RouterOSModels.swift */,
+				C0DE10000000000000000005 /* RouterOSProvisioning.swift */,
+				C0DE10000000000000000007 /* RouterOSTLS.swift */,
+			);
+			name = RouterOSKit;
+			path = Sources/RouterOSKit;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXLegacyTarget section */
@@ -1066,7 +1066,6 @@
 		6FF4AC0C211EC46F002C96EB /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1010;
 				LastUpgradeCheck = 1010;
 				ORGANIZATIONNAME = "WireGuard LLC";
@@ -1819,6 +1818,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.22;
+				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_MACOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.gnet.wireroute.dev;
 				PRODUCT_NAME = WireRoute;
@@ -1845,6 +1846,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.22;
+				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_MACOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.gnet.wireroute;
 				PRODUCT_NAME = WireRoute;
@@ -1966,8 +1969,8 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
@@ -2034,8 +2037,8 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
@@ -2084,6 +2087,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0.22;
+				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.gnet.wireroute;
 				PRODUCT_NAME = WireRoute;
@@ -2105,6 +2110,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0.22;
+				"MARKETING_VERSION[sdk=macosx*]" = 1.0.22;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS)";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.gnet.wireroute;
 				PRODUCT_NAME = WireRoute;
