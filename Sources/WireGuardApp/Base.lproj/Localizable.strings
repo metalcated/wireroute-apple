@@ -1034,6 +1034,9 @@
 "healthDetails" = "Connection details";
 "healthReceived" = "Last incoming traffic";
 "healthSample" = "Sample interval";
+"healthDownloadInterval" = "Downloaded in interval";
+"healthUploadInterval" = "Uploaded in interval";
+"healthJustNow" = "Just now";
 "healthAttempts" = "Recovery attempts";
 "healthUpdated" = "Last sample";
 "healthOther" = "Other network";

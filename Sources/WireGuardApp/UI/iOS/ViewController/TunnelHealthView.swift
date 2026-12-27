@@ -113,8 +113,8 @@ struct TunnelHealthView: View {
                     LabeledContent(tr("healthReceived"), value: age(snapshot.lastReceived))
                     if snapshot.interval > 0 {
                         LabeledContent(tr("healthSample"), value: duration(snapshot.interval))
-                        LabeledContent(tr("activityDownload"), value: bytes(snapshot.received))
-                        LabeledContent(tr("activityUpload"), value: bytes(snapshot.sent))
+                        LabeledContent(tr("healthDownloadInterval"), value: bytes(snapshot.received))
+                        LabeledContent(tr("healthUploadInterval"), value: bytes(snapshot.sent))
                     }
                     LabeledContent(tr("healthAttempts"), value: String(snapshot.attempts))
                     LabeledContent(tr("healthUpdated"), value: age(snapshot.sampledAt))
@@ -218,10 +218,11 @@ struct TunnelHealthView: View {
 
     private func age(_ date: Date?) -> String {
         guard let date else { return "—" }
+        guard now.timeIntervalSince(date) >= 1 else { return tr("healthJustNow") }
         return RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
     }
 
     private func bytes(_ value: UInt64) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .binary)
+        Int64(clamping: value).formatted(.byteCount(style: .binary, spellsOutZero: false))
     }
 }
