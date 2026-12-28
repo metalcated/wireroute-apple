@@ -3,8 +3,8 @@
 
 // iOS permission prompts
 
-NSCameraUsageDescription = "WireRoute uses the camera to import a tunnel configuration from a QR code";
-NSFaceIDUsageDescription = "Face ID is used for authenticating viewing and exporting of private keys";
+NSCameraUsageDescription = "WireRoute uses the camera to scan VPN profiles and Apple TV pairing codes";
+NSFaceIDUsageDescription = "Face ID is used to approve private key access and Apple TV transfers";
 
 // macOS permission prompt
 

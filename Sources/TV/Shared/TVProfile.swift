@@ -62,6 +62,7 @@ struct TVProfile {
     }
 }
 
+#if !os(iOS)
 enum TVVault {
     private static func query(_ id: String) throws -> [String: Any] {
         guard UUID(uuidString: id) != nil,
@@ -92,3 +93,4 @@ enum TVVault {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw TVError.keychain }
     }
 }
+#endif

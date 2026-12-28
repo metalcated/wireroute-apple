@@ -20,6 +20,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_wireroute._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Receive a profile from your iPhone while a transfer code is displayed.</string>
 	<key>WireRouteTVGroup</key>
 	<string>group.$(APP_ID_IOS)</string>
 </dict>

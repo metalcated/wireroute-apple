@@ -31,6 +31,11 @@ final class TVStore: ObservableObject {
         return !profile.split.isEmpty && idle
     }
 
+    var clientPublicKey: String? {
+        guard let selected, let profile = try? TVVault.load(selected) else { return nil }
+        return profile.config.interface.privateKey.publicKey.base64Key
+    }
+
     var idle: Bool {
         managers.allSatisfy { [.disconnected, .invalid].contains($0.connection.status) }
     }
@@ -76,7 +81,7 @@ final class TVStore: ObservableObject {
     }
 
     func add(name: String, text: String) async -> Bool {
-        guard !busy else { return false }
+        guard !busy, idle else { message = "Disconnect before adding a profile."; return false }
         busy = true
         defer { busy = false }
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,6 +96,14 @@ final class TVStore: ObservableObject {
             message = "Valid configuration. Saving a VPN requires a physical Apple TV."
             return false
             #else
+            for item in managers {
+                guard let profileID = id(item) else { continue }
+                let existing = try TVVault.load(profileID)
+                if profile.config.interface.privateKey.publicKey == existing.config.interface.privateKey.publicKey {
+                    message = "This client key is already saved on Apple TV."
+                    return false
+                }
+            }
             let manager = NETunnelProviderManager()
             manager.localizedDescription = title
             let configuration = NETunnelProviderProtocol()

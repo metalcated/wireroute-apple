@@ -258,6 +258,7 @@ class SettingsTableViewController: UITableViewController {
         case appearance
         case activityRetention
         case automaticProfiles
+        case sendToTV
         case exportZipArchive
         case viewLog
         case support
@@ -273,6 +274,7 @@ class SettingsTableViewController: UITableViewController {
             case .appearance: return tr("iosSettingsAppearance")
             case .activityRetention: return tr("iosSettingsActivityRetention")
             case .automaticProfiles: return tr("iosSettingsAutomaticProfiles")
+            case .sendToTV: return "Send to Apple TV"
             case .exportZipArchive: return tr("settingsExportZipButtonTitle")
             case .viewLog: return tr("settingsViewLogButtonTitle")
             case .support: return tr("iosSettingsSupport")
@@ -299,7 +301,7 @@ class SettingsTableViewController: UITableViewController {
     let settingsFieldsBySection: [[SettingsFields]] = [
         [.iosAppVersion, .goBackendVersion],
         [.appearance, .activityRetention, .automaticProfiles],
-        [.exportZipArchive, .viewLog],
+        [.sendToTV, .exportZipArchive, .viewLog],
         [.support, .privacy, .security, .legal, .routerOSSetup]
     ]
 
@@ -576,6 +578,18 @@ extension SettingsTableViewController {
             configureActivityRetentionButton(cell)
         case .automaticProfiles:
             configureAutomaticProfilesButton(cell)
+        case .sendToTV:
+            cell.configure(
+                title: field.localizedUIString,
+                detail: "Pair with a nearby TV and send one profile.",
+                symbolName: "appletv",
+                trailingSymbol: "chevron.right",
+                isInteractive: tunnelsManager != nil
+            )
+            cell.onTapped = { [weak self] in
+                guard let self, let manager = self.tunnelsManager, self.view.window != nil else { return }
+                self.present(UIHostingController(rootView: SendToTVView(manager: manager)), animated: true)
+            }
         case .exportZipArchive:
             cell.configure(
                 title: field.localizedUIString,

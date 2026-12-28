@@ -123,9 +123,9 @@ extension TunnelConfiguration {
         }
     }
 
-    func asWgQuickConfig() -> String {
+    func asWgQuickConfig(includePrivateKey: Bool = true) -> String {
         var output = "[Interface]\n"
-        output.append("PrivateKey = \(interface.privateKey.base64Key)\n")
+        if includePrivateKey { output.append("PrivateKey = \(interface.privateKey.base64Key)\n") }
         if let listenPort = interface.listenPort {
             output.append("ListenPort = \(listenPort)\n")
         }

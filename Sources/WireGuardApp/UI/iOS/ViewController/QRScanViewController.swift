@@ -14,6 +14,7 @@ protocol QRScanViewControllerDelegate: AnyObject {
 }
 
 class QRScanViewController: UIViewController {
+    var tvCodeHandler: ((String?) -> Void)?
     weak var delegate: QRScanViewControllerDelegate?
     var captureSession: AVCaptureSession? = AVCaptureSession()
     let metadataOutput = AVCaptureMetadataOutput()
@@ -23,11 +24,11 @@ class QRScanViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        title = tr("scanQRCodeViewTitle")
+        title = tvCodeHandler == nil ? tr("scanQRCodeViewTitle") : "Scan TV code"
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancelTapped))
 
         let tipLabel = UILabel()
-        tipLabel.text = tr("scanQRCodeTipText")
+        tipLabel.text = tvCodeHandler == nil ? tr("scanQRCodeTipText") : "Point the camera at WireRoute on your TV"
         tipLabel.adjustsFontSizeToFitWidth = true
         tipLabel.textColor = .lightGray
         tipLabel.textAlignment = .center
@@ -92,6 +93,7 @@ class QRScanViewController: UIViewController {
     }
 
     func scanDidComplete(withCode code: String) {
+        if let tvCodeHandler { tvCodeHandler(code); return }
         let scannedTunnelConfiguration = try? TunnelConfiguration(fromWgQuickConfig: code, called: "Scanned")
         guard let tunnelConfiguration = scannedTunnelConfiguration else {
             scanDidEncounterError(title: tr("alertScanQRCodeInvalidQRCodeTitle"), message: tr("alertScanQRCodeInvalidQRCodeMessage"))
@@ -118,6 +120,7 @@ class QRScanViewController: UIViewController {
     func scanDidEncounterError(title: String, message: String) {
         let alertController = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: tr("actionOK"), style: .default) { [weak self] _ in
+            if let handler = self?.tvCodeHandler { handler(nil); return }
             self?.dismiss(animated: true, completion: nil)
         })
         present(alertController, animated: true)
@@ -125,6 +128,7 @@ class QRScanViewController: UIViewController {
     }
 
     @objc func cancelTapped() {
+        if let tvCodeHandler { tvCodeHandler(nil); return }
         dismiss(animated: true, completion: nil)
     }
 }

@@ -10,6 +10,7 @@ struct WireRouteTV: App {
 
 private struct TVDashboard: View {
     @StateObject private var store = TVStore()
+    @State private var receiving = false
     @State private var adding = false
     @State private var removing = false
     @Environment(\.scenePhase) private var phase
@@ -59,6 +60,7 @@ private struct TVDashboard: View {
                                             }.frame(width: 430)
                                         }.disabled(!store.idle || store.busy)
                                     }
+                                    receiveButton
                                     Button { adding = true } label: { Label("Add profile", systemImage: "plus") }
                                         .disabled(!store.idle || store.busy)
                                 }.padding(35)
@@ -85,6 +87,12 @@ private struct TVDashboard: View {
                                 Text(store.canSwitch ? "Select the routing button to switch between full and split tunneling." :
                                         "This profile has no saved split routes.")
                                     .foregroundStyle(.secondary).font(.callout)
+                                if let key = store.clientPublicKey {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("Apple TV public key").foregroundStyle(.secondary)
+                                        Text(key).font(.caption.monospaced()).lineLimit(1).minimumScaleFactor(0.72)
+                                    }.font(.caption)
+                                }
                                 Button("Remove profile", role: .destructive) { removing = true }.disabled(store.busy)
                             }
                         }.frame(maxWidth: .infinity, alignment: .leading).padding(56)
@@ -98,8 +106,10 @@ private struct TVDashboard: View {
                         Text("Connect your Apple TV").font(.title.bold())
                         Text("Add a WireGuard profile to reach your private network.")
                             .foregroundStyle(.secondary)
-                        Button { adding = true } label: { Label("Add profile", systemImage: "plus") }
-                            .padding(.top, 16)
+                        HStack(spacing: 38) {
+                            receiveButton
+                            Button { adding = true } label: { Label("Add profile", systemImage: "plus") }
+                        }.padding(.top, 16)
                         #if targetEnvironment(simulator)
                         Text("Simulator · Profile validation only").font(.caption).foregroundStyle(.secondary)
                         #endif
@@ -116,6 +126,7 @@ private struct TVDashboard: View {
             }.padding(50)
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $receiving) { TVReceiveView(store: store) }
         .sheet(isPresented: $adding) { TVImport(store: store) }
         .confirmationDialog("Remove this profile and its keys from Apple TV?", isPresented: $removing) {
             Button("Remove", role: .destructive) { Task { await store.remove() } }
@@ -130,6 +141,11 @@ private struct TVDashboard: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in store.update() }
+    }
+
+    private var receiveButton: some View {
+        Button { receiving = true } label: { Label("From iPhone", systemImage: "iphone.and.arrow.forward") }
+            .disabled(!store.idle || store.busy)
     }
 
     private func bytes(_ value: UInt64) -> String {

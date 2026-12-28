@@ -8,7 +8,7 @@ The Apple apps and their packet-tunnel extensions share WireGuardKit and the Swi
 
 WireRoute is intended to remain free and open source under the MIT License.
 
-See [WireRoute for Apple TV](Documentation/tvos.md) for the tvOS 17+ app, packet tunnel and simulator limitations.
+To set up an Apple TV, choose **From iPhone** on the TV and **Settings → Send to Apple TV** on the phone. Use a dedicated TV file or copy settings and register a new TV peer. See [WireRoute for Apple TV](Documentation/tvos.md) for pairing, manual setup and testing.
 
 ## Activity monitoring
 

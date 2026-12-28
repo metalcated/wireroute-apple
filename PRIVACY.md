@@ -43,7 +43,13 @@ On Apple TV, the app stores the imported profile in a device-only shared Keychai
 
 ## Camera and Wi-Fi Information
 
-On iOS, camera access is used only when you choose to scan a WireGuard configuration QR code. The QR code is processed by the app and is not uploaded to the WireRoute project.
+On iOS, camera access is used when you choose to scan a WireGuard configuration or an Apple TV pairing code. WireRoute processes the code on your phone.
+
+## Optional Apple TV transfer
+
+**From iPhone** opens a temporary listener on the TV. Its single-use QR code contains a pairing secret, public keys and, when available, a private network address and temporary port. Otherwise the TV advertises a random session name using Bonjour. Keep the code private. It expires after two minutes.
+
+After confirmation, the iPhone sends one encrypted profile directly over the local network. **Saved profile** sends network settings and the separately assigned TV address. The phone keeps its private key and the TV generates a new one. **TV file** sends the selected TV configuration, including its client private key and any preshared key. The TV returns a receipt for comparison. The unsaved review expires after three minutes. Only **Save profile** stores it on the TV. Activity history and automatic connection rules stay on the iPhone.
 
 If you configure Wi-Fi-specific on-demand behavior, WireRoute may read the currently connected Wi-Fi network name so you can create the requested rule. That information is processed and stored locally.
 

@@ -258,6 +258,10 @@
 		C0DE10000000000000000018 /* RouterOSCertificateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000008 /* RouterOSCertificateStore.swift */; };
 		C0DE10000000000000000019 /* MockTunnels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB1017821C57DE600766195 /* MockTunnels.swift */; };
 		C0DE20000000000000000001 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE20000000000000000003 /* MapLibre */; };
+		B826AA000000000000000010 /* TVTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B826AA000000000000000000 /* TVTransfer.swift */; };
+		B826AA000000000000000011 /* TVTransferLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B826AA000000000000000001 /* TVTransferLink.swift */; };
+		B826AA000000000000000012 /* TVProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B826AA000000000000000002 /* TVProfile.swift */; };
+		B826AA000000000000000013 /* SendToTVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B826AA000000000000000003 /* SendToTVView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -518,6 +522,10 @@
 		C0DE10000000000000000006 /* RouterOSPeerSetupViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSPeerSetupViewController.swift; sourceTree = "<group>"; };
 		C0DE10000000000000000007 /* RouterOSTLS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSTLS.swift; sourceTree = "<group>"; };
 		C0DE10000000000000000008 /* RouterOSCertificateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterOSCertificateStore.swift; sourceTree = "<group>"; };
+		B826AA000000000000000000 /* TVTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TVTransfer.swift"; sourceTree = "<group>"; };
+		B826AA000000000000000001 /* TVTransferLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TVTransferLink.swift"; sourceTree = "<group>"; };
+		B826AA000000000000000002 /* TVProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../TV/Shared/TVProfile.swift"; sourceTree = "<group>"; };
+		B826AA000000000000000003 /* SendToTVView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SendToTVView.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -617,6 +625,7 @@
 				B821A3300000000000000003 /* PacketSizeView.swift */,
 				6F7774E321718281006A79B3 /* TunnelsListTableViewController.swift */,
 				6F7774F221774263006A79B3 /* TunnelEditTableViewController.swift */,
+				B826AA000000000000000003 /* SendToTVView.swift */,
 				6FDEF7E52185EFAF00D8FBF6 /* QRScanViewController.swift */,
 				6F628C40217F47DB003482A3 /* TunnelDetailTableViewController.swift */,
 				6FDEF805218725D200D8FBF6 /* SettingsTableViewController.swift */,
@@ -722,6 +731,9 @@
 		6F7774E6217201E0006A79B3 /* Model */ = {
 			isa = PBXGroup;
 			children = (
+				B826AA000000000000000000 /* TVTransfer.swift */,
+				B826AA000000000000000001 /* TVTransferLink.swift */,
+				B826AA000000000000000002 /* TVProfile.swift */,
 				5F9696AF21CD7128008063FE /* TunnelConfiguration+WgQuickConfig.swift */,
 				6FFA5D942194454A0001E2F7 /* NETunnelProviderProtocol+Extension.swift */,
 				5F4541B121CBFAEE00994C13 /* String+ArrayConversion.swift */,
@@ -1628,6 +1640,10 @@
 				6F8F0D7122258153000E8335 /* ActivateOnDemandViewModel.swift in Sources */,
 				6F8F0D7722267C57000E8335 /* SSIDOptionEditTableViewController.swift in Sources */,
 				585B10622577E293004F691E /* DNSServer.swift in Sources */,
+				B826AA000000000000000010 /* TVTransfer.swift in Sources */,
+				B826AA000000000000000011 /* TVTransferLink.swift in Sources */,
+				B826AA000000000000000012 /* TVProfile.swift in Sources */,
+				B826AA000000000000000013 /* SendToTVView.swift in Sources */,
 				6FDEF7E62185EFB200D8FBF6 /* QRScanViewController.swift in Sources */,
 				6FDB6D18224CC05A00EE4BC3 /* LogViewController.swift in Sources */,
 				6FFA5D952194454A0001E2F7 /* NETunnelProviderProtocol+Extension.swift in Sources */,

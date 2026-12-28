@@ -37,6 +37,8 @@ targets:
     type: application
     sources:
       - Sources/TV/App
+      - Sources/Shared/Model/TVTransfer.swift
+      - Sources/Shared/Model/TVTransferLink.swift
       - path: Sources/WireGuardApp/UI/iOS/Assets.xcassets/WireRouteBrand.imageset/WireRouteBrand.pdf
         buildPhase: resources
     settings:
@@ -47,6 +49,8 @@ targets:
       path: Sources/TV/App/Info.plist
       properties:
         CFBundleDisplayName: WireRoute
+        NSLocalNetworkUsageDescription: Receive a profile from your iPhone while a transfer code is displayed.
+        NSBonjourServices: ["_wireroute._tcp"]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WireRouteTVGroup: group.$(APP_ID_IOS)

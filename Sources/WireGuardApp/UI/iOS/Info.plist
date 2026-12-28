@@ -78,6 +78,12 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_wireroute._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Send a selected WireGuard profile to the nearby Apple TV you scan.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Localized</string>
 	<key>NSFaceIDUsageDescription</key>
