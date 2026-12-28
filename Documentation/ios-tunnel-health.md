@@ -32,8 +32,8 @@ The first reply value measures elapsed time from the observed path change to the
 
 - One snapshot of peer counters feeds both Activity and health monitoring. A path transition captures fresh starting counters. The extension continues to monitor when the UI is closed and when Activity storage is unavailable.
 - The monitor requires repeated outbound activity above 64 bytes per interval for at least 15 seconds with no incoming progress. Idle peers and old handshake times alone do not qualify. A manual check or an automatic check requests a normal WireGuard handshake and waits about 15 seconds. Only a newer handshake confirms the check. Incoming traffic can cancel automatic repair even without a fresh handshake.
-- A failed automatic check can request a socket rebind. A second failed check after a cooldown can also refresh the original endpoint from the profile. Repairs are separated by at least 60 seconds and capped at two per continuous outage on a path. The extension stops escalating on resumed traffic. No other profile or endpoint is selected. The tunnel stays installed throughout these actions, with the existing DNS policy, routes, MTU and blocked families.
-- The recovery switch is stored in shared app group preferences. Disabling it stops new repair actions. It does not cancel a handshake already sent. Manual checks can cause normal WireGuard retries. Multiple peers and profiles without a configured endpoint are observation-only. The app makes no external connectivity probes.
+- A failed automatic check can request a socket rebind. A second failed check after a cooldown can also refresh the original endpoint from the profile. Primary repairs are separated by at least 60 seconds and capped at two per continuous outage on a path. The extension stops escalating on resumed traffic. If you explicitly enable [automatic failover](#backup-endpoint), continuing demand after both primary repairs fail can trigger one attempt on the alternate address for the same peer. The saved profile, DNS policy, routes and blocked families stay intact.
+- The recovery switch is stored in shared app group preferences. Disabling it stops new automatic repair actions. It does not cancel a handshake already sent. Manual checks can cause normal WireGuard retries. Profiles with multiple peers or no configured endpoint cannot request handshake checks or recovery. The monitor sends no periodic ICMP or DNS connectivity probes. The separate [diagnostic tools](#packet-size-and-performance) run on request.
 - The live view shows up to 12 events. A change between network types or a loss of connectivity starts a new observation window. Route notifications on the same transport preserve first-reply timing, peer checks and recovery limits. A changed route still invalidates a pending endpoint lookup.
 - On iOS, a repeat can skip a socket refresh only for a single peer with a configured endpoint, a satisfied and equal system path, the same re-resolved endpoint, a receiving or quiet tunnel and a successful bind observed within five seconds of the previous application. Skips do not extend the window. Failed updates, offline transitions, backend restarts and recovery invalidate the cached route. Address and DNS64 changes still take effect immediately. WireGuard retry scheduling is unchanged.
 - Each saved event belongs to an Activity session. The database keeps at most 512 events per profile within the selected Activity retention period. Clearing completed Activity history also clears those sessions’ events. A busy or unavailable store, a forced termination, or the cap can leave a partial report. The extension continues monitoring without storage.
@@ -47,9 +47,9 @@ On iPhone 14 Dev, three Wi-Fi connections across two development installs of bui
 
 The local Swift suite passed 126 tests with one optional RouterOS TLS integration test skipped. The five Go rebind trials passed. The signed simulator test covered inactive health and empty history. A separate simulator fixture covered active samples, foreground resume, saved records and opening the share sheet. No report was sent. Repeat the physical handoff procedure above before drawing conclusions about retry timing.
 
-## Local baseline and regression results
+## Phase 1 local baseline and regression results
 
-The reference was commit `45ef974` on `feature/automatic-profiles`, iOS 1.0.21 build 16. Both builds used Xcode 27.3 and Swift 6.4.4 on Apple silicon. Device throughput, battery impact, DNS and carrier transitions remain unmeasured.
+The reference was commit `45ef974` on `feature/automatic-profiles`, iOS 1.0.21 build 16. Both builds used Xcode 27.3 and Swift 6.4.4 on Apple silicon. This initial comparison excluded device throughput, battery impact, DNS and carrier transitions.
 
 | Local verification | Reference | Phase 1 |
 | --- | --- | --- |
@@ -89,6 +89,21 @@ Enter a unicast IP address you are authorized to test inside a peer’s AllowedI
 
 For a reproducible baseline, connect the same physical device, profile, routing mode and Wi-Fi to the same private test host. Confirm the tunnel address on both sides. Use a single TCP stream, collect 21 small request/response times and alternately transfer 8 MiB in each direction five times. Record all five transfers, including the first, and report each direction’s median. Verify the app byte total and both router peer counters independently. Repeat after the update. Exclude incomplete harness runs. Measure phone-originated packet sizes separately from incoming packets. Keep local network measurements separate from internet or cellular results.
 
+
+### iPhone 14 Wi-Fi measurements
+
+The physical phone used the local test procedure above. The matching RouterOS peer counters increased by at least 40 MiB in each direction in every complete run. The router tunnel MTU remained 1420 and the Wi-Fi interface reported 1500.
+
+| Build | Phone tunnel MTU | Download median (Mbps) | Upload median (Mbps) | TCP RTT median (ms) | TCP RTT p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 before changes | 1280 | 214.52 | 181.04 | 8.48 | 10.11 |
+| 21 with measurements | 1280 | 221.90 | 186.54 | 6.72 | 9.07 |
+| 23 during trial | 1420 | 139.54 | 159.75 | 8.01 | 12.20 |
+| 23 after restore | 1280 | 135.23 | 151.63 | 8.34 | 10.42 |
+
+Compare the two build 23 rows together. The earlier runs took place under different conditions, and individual transfers varied widely. The paired run establishes that 1420 worked on this path. It gives insufficient evidence to increase the default MTU. Cellular performance, battery use and comparison with another client remain open.
+
+On build 23, three 1420-byte probes succeeded. Manual restore returned the interface to 1280. A second trial with the app paused in the debugger verified that the extension restored 1280 without confirmation. All ten follow-up probes succeeded. Build 25 repeated the baseline packet checks and exercised backup configuration and clearing. The alternate-address transport test used local WireGuard peers. A live failover with a real second endpoint and an active-trial cellular handoff still need device validation.
 
 ### Temporary MTU trials
 

@@ -1,10 +1,10 @@
-# WireRoute for iOS and macOS
+# WireRoute for iOS, macOS and tvOS
 
 WireRoute is a native client for standard WireGuard tunnels with a simple Split/Full routing control. It is initially focused on private iPhone testing against RouterOS, while retaining a shared macOS foundation.
 
 WireRoute is based on the official [WireGuard Apple](https://git.zx2c4.com/wireguard-apple) project. It does not include AmneziaWG, Xray, or modified tunnel protocols.
 
-The project currently contains the inherited iOS and macOS applications, their packet-tunnel extensions, WireGuardKit, and a new Swift 6 `WireRouteCore` package for profile-derived routing policy. Environment-specific tunnel addresses, endpoints, keys, DNS servers, and routes belong to imported profiles or user settings—not source code.
+The Apple apps and their packet-tunnel extensions share WireGuardKit and the Swift 6 routing policy in `WireRouteCore`. Tunnel addresses, endpoints, keys, DNS servers and routes come from imported profiles or user settings. The tvOS target is in development and still needs hardware testing.
 
 WireRoute is intended to remain free and open source under the MIT License.
 
@@ -12,7 +12,7 @@ See [WireRoute for Apple TV](Documentation/tvos.md) for the tvOS 17+ app, packet
 
 ## Activity monitoring
 
-WireRoute records per-profile connection activity in a local SQLite database inside the shared app container. The packet-tunnel extension samples WireGuard's local transfer counters while a tunnel is active, so history continues when the main app is not open.
+On iOS and macOS, WireRoute records per-profile connection activity in a local SQLite database inside the shared app container. The packet-tunnel extension samples WireGuard's local transfer counters while a tunnel is active, so history continues when the main app is closed. Apple TV shows live counters while the dashboard is open.
 
 - Live download and upload rates are available on iOS and macOS.
 - Recent sessions include start time, duration, transferred bytes, and last-handshake status.
@@ -22,7 +22,9 @@ WireRoute records per-profile connection activity in a local SQLite database ins
 
 ## Tunnel Health on iPhone
 
-Open **Profiles → a profile → Tunnel Health** to inspect the active path, handshake, traffic samples and recovery events. **Check peer** requests a WireGuard handshake. **Automatic recovery** is enabled per eligible profile and can be turned off here. Only profiles with a single peer and a configured endpoint support active checks and recovery. All profiles support passive monitoring.
+Open **Profiles → a profile → Tunnel Health** to inspect the active path, handshake, traffic samples and recovery events. **Check peer** requests a WireGuard handshake. **Automatic recovery** is enabled per eligible profile and can be turned off here. Handshake checks and recovery require a single peer with a configured endpoint. All profiles support passive monitoring.
+
+**Packet size & MTU** checks packet delivery, latency and DNS responses through the active tunnel. On macOS, open it from **Activity**. On iPhone, eligible profiles can also try a temporary MTU after a successful baseline check. **Backup endpoint** lets you specify one alternate address for the same peer on the current connection. Both options leave the saved profile intact.
 
 Open **Diagnostics history** to review a session after disconnecting. Choose a session by its last event time and tap **Share session report** to share only its saved diagnostics. The Activity screen controls retention and clearing.
 
