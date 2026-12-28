@@ -104,3 +104,10 @@ The extension restores the profile after 15 seconds without confirmation, a path
 **Tunnel Health → Backup endpoint** accepts one additional unicast IP address and UDP port for the active peer. Disconnecting or replacing the profile clears the choice. Use a second address for the same peer, never a different server key. The backup is scoped to the live extension session. It does not change the profile, routing, DNS, keychain, or saved on-demand settings.
 
 **Try backup now** sends a handshake. The extension only accepts a newer handshake for the same public key with the requested runtime endpoint. If unconfirmed within 15 seconds, it reapplies the original resolved endpoint. Automatic failover is opt-in and waits for continuing demand after the existing two recovery attempts have both failed. The first path change or an explicit clear returns to the primary. A failed attempt stays disarmed until manually retried or replaced. There is no periodic probing of a healthy backup or permanent failover across connections. Reconnect if restoring the primary fails. A live MTU trial must be restored before testing another endpoint.
+
+
+### DNS response and macOS
+
+On macOS open **Activity → Packet size & MTU**. The app reads the current interface MTU and supports the same size, latency and standard DNS checks as iOS. It leaves the system MTU policy in place. Active MTU trials and backup endpoints are specific to iOS.
+
+The DNS check requires both the running extension and the profile to use standard DNS. It sends a nonrecursive root SOA query via the tunnel to the first configured unicast resolver covered by AllowedIPs. Matching transaction, question and DNS response flags are required. A nonzero RCODE is a reply with an error. For instance, SERVFAIL (2) can occur when the requested data is unavailable without recursion. This test does not establish whether a particular website resolves or whether encrypted DNS works.

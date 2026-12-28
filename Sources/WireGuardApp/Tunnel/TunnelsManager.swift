@@ -2817,7 +2817,7 @@ class TunnelContainer: NSObject {
         super.init()
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(macOS)
     func readTunnelHealth(_ action: TunnelHealthRequest.Action, pathID: UUID? = nil, trialID: UUID? = nil,
                           backup: BackupEndpoint? = nil,
                           completion: @escaping @MainActor @Sendable (TunnelHealthSnapshot?) -> Void) {

@@ -1160,3 +1160,8 @@
 "healthEvent.backupConfirmed" = "Backup handshake confirmed";
 "healthEvent.backupRestored" = "Primary endpoint restored";
 "healthEvent.backupFailed" = "Endpoint switch failed";
+
+"packetDNSServer" = "Profile DNS";
+"packetDNSCheck" = "Check DNS response";
+"packetDNSNone" = "Requires an active tunnel with a routed profile DNS server and standard DNS.";
+"packetDNSInfo" = "Sends one nonrecursive root query to the first routed profile server. RCODE 0 means the server reported no error. Other codes can include refusal. This check does not test website lookups or encrypted DNS.";

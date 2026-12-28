@@ -20,6 +20,7 @@ final class TunnelHealthSession {
     private var path: NWPath?
     private(set) var pathID = UUID()
     private let configuredMTU: UInt16?
+    private let allowsProfileDNSCheck: Bool
     var trial: MTUTrial?
     var backup: BackupEndpoint?
     var backupState: BackupState?
@@ -58,6 +59,7 @@ final class TunnelHealthSession {
         }
         value.mtuTrial = trial
         value.backupState = backupState
+        value.allowsProfileDNSCheck = allowsProfileDNSCheck
         value.suggestedMTU = signature == nil || usingBackup ? nil : MTUTrial.candidate(value, configured: configuredMTU)
         return value
     }
@@ -68,6 +70,7 @@ final class TunnelHealthSession {
     init(profileID: UUID, generator: PacketTunnelSettingsGenerator, backend: TunnelBackendEvents) {
         self.backend = backend
         configuredMTU = generator.tunnelConfiguration.interface.mtu
+        allowsProfileDNSCheck = generator.dnsProtectionPolicy.mode == .profile && !generator.tunnelConfiguration.interface.dns.isEmpty
         let peers = generator.tunnelConfiguration.peers
         peerKey = peers.count == 1 && peers.first?.endpoint != nil ? peers.first?.publicKey.hexKey : nil
         monitor = TunnelHealthMonitor(profileID: profileID, mtu: generator.tunnelMTU, supportsCheck: peerKey != nil)

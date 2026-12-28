@@ -6,6 +6,7 @@ import SwiftUI
 struct PacketSizeView: View {
     let tunnel: TunnelContainer
     let profileID: UUID
+    var onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var foreground = false
     @State private var target = ""
@@ -17,6 +18,15 @@ struct PacketSizeView: View {
     @State private var latency = false
     @State private var transaction: UUID?
     @State private var trialFailed = false
+    @State private var dnsRun: UUID?
+    @State private var dnsResult: String?
+
+    private var dnsServers: [String] {
+        guard snapshot?.allowsProfileDNSCheck == true, tunnel.dnsProtectionPolicy.mode == .profile else { return [] }
+        return tunnel.tunnelConfiguration?.interface.dns.map(\.stringRepresentation).filter {
+            PacketSizeTest.family(of: $0, routes: routes) != nil
+        } ?? []
+    }
 
     private var baselinePassed: Bool {
         guard let current = snapshot?.link?.activeMTU, !latency, run == nil else { return false }
@@ -61,8 +71,11 @@ struct PacketSizeView: View {
 
                 Section {
                     TextField(tr("packetDestination"), text: $target)
-                        .autocorrectionDisabled().textInputAutocapitalization(.never)
-                        .keyboardType(.asciiCapable).disabled(run != nil || transaction != nil)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never).keyboardType(.asciiCapable)
+                        #endif
+                        .disabled(run != nil || transaction != nil)
                         .onChange(of: target) { results = []; interrupted = false }
                     if !address.isEmpty && PacketSizeTest.family(of: address, routes: routes) == nil {
                         Text(tr("packetInvalid")).font(.footnote).foregroundStyle(.secondary)
@@ -70,16 +83,28 @@ struct PacketSizeView: View {
                     if run == nil {
                         Button { start(latency: false) } label: {
                             Label(tr("packetStart"), systemImage: "waveform.path")
-                        }.disabled(!usable || transaction != nil)
+                        }.disabled(!usable || transaction != nil || dnsRun != nil)
                         Button { start(latency: true) } label: {
                             Label(tr("packetLatency"), systemImage: "timer")
-                        }.disabled(!usable || transaction != nil)
+                        }.disabled(!usable || transaction != nil || dnsRun != nil)
                     } else {
                         Button { run = nil } label: {
                             HStack { ProgressView(); Text(tr("packetStop")) }
                         }
                     }
                 } header: { Text(tr("packetEcho")) } footer: { Text(tr("packetPrivacy") + " " + tr("packetLatencyInfo")) }
+
+                Section {
+                    if let server = dnsServers.first {
+                        LabeledContent(tr("packetDNSServer"), value: server)
+                        Button { dnsResult = nil; dnsRun = UUID() } label: {
+                            Label(tr("packetDNSCheck"), systemImage: "network")
+                        }.disabled(dnsRun != nil || run != nil || transaction != nil)
+                        if let dnsResult { Text(dnsResult).monospacedDigit() }
+                    } else {
+                        Text(tr("packetDNSNone")).foregroundStyle(.secondary)
+                    }
+                } footer: { Text(tr("packetDNSInfo")) }
 
                 if interrupted { Text(tr("packetChanged")).foregroundStyle(.secondary) }
                 if !results.isEmpty {
@@ -100,17 +125,18 @@ struct PacketSizeView: View {
                         } else if let trial = snapshot?.mtuTrial {
                             Text(tr(trial.phase == .active ? "packetTrialActive" : "packetTrialRetry"))
                             Button(tr("packetTrialRestore")) { requestChange(.restoreMTU, id: trial.id, path: trial.pathID) }
-                                .disabled(run != nil)
+                                .disabled(run != nil || dnsRun != nil)
                         } else if let size = snapshot?.suggestedMTU, let path = snapshot?.link?.id {
                             Button(String(format: tr("packetTrialStart"), size)) {
                                 requestChange(.tryMTU, id: UUID(), path: path)
-                            }.disabled(!usable || !baselinePassed)
+                            }.disabled(!usable || !baselinePassed || dnsRun != nil)
                         }
                         if trialFailed { Text(tr("packetTrialFailed")).foregroundStyle(.secondary) }
                     } footer: { Text(tr("packetTrialHelp")) }
                 }
             }
             .scrollContentBackground(.hidden)
+            #if os(iOS)
             .background(Color(uiColor: WireRouteAppearance.background))
             .navigationTitle(tr("packetTitle")).navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(tr("activityDone")) { dismiss() } }
@@ -122,6 +148,17 @@ struct PacketSizeView: View {
                 foreground = false
                 invalidate()
             }
+            #else
+            .listStyle(.inset)
+            .navigationTitle(tr("packetTitle"))
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    Spacer()
+                    Button(tr("activityDone")) { onClose?() }.keyboardShortcut(.defaultAction)
+                }.padding()
+            }
+            .onAppear { foreground = true }
+            #endif
             .task(id: foreground) {
                 guard foreground else { invalidate(); return }
                 while !Task.isCancelled {
@@ -145,6 +182,25 @@ struct PacketSizeView: View {
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 refresh()
+            }
+            .task(id: dnsRun) {
+                guard let id = dnsRun else { return }
+                defer { if dnsRun == id { dnsRun = nil } }
+                let servers = dnsServers
+                guard let first = servers.first, let link = snapshot?.link, tunnel.status == .active,
+                      tunnel.activityProfileIdentifier == profileID, foreground else { return }
+                let allowed = routes
+                let response = await Task.detached(priority: .utility) {
+                    RoutedDNSCheck.test(address: first, allowedServers: servers, routes: allowed, link: link)
+                }.value
+                guard dnsRun == id, !Task.isCancelled, link == snapshot?.link, first == dnsServers.first,
+                      tunnel.status == .active, tunnel.activityProfileIdentifier == profileID else { return }
+                switch response {
+                case .unavailable: dnsResult = tr("packetUnavailable")
+                case .timeout: dnsResult = tr("packetNoReply")
+                case .reply(let code, let ms):
+                    dnsResult = "RCODE \(code) · " + description(.reply(milliseconds: ms))
+                }
             }
             .task(id: transaction) {
                 guard let token = transaction else { return }
@@ -184,6 +240,7 @@ struct PacketSizeView: View {
         transaction = id
         trialFailed = false
         results = []
+        dnsResult = nil
         request = nil
         tunnel.readTunnelHealth(action, pathID: path, trialID: id) { value in
             guard transaction == id else { return }
@@ -229,13 +286,15 @@ struct PacketSizeView: View {
         tunnel.readTunnelHealth(.read) { value in
             guard request == token else { return }
             request = nil
-            if value?.link != snapshot?.link { invalidate() }
+            if value?.link != snapshot?.link || value?.backupState != snapshot?.backupState { invalidate() }
             snapshot = value
         }
     }
 
     private func invalidate() {
         if run != nil || !results.isEmpty { interrupted = true }
+        dnsResult = nil
+        dnsRun = nil
         transaction = nil
         run = nil
         results = []

@@ -140,3 +140,55 @@ extension PacketSizeTest {
         responses.count == 3 && responses.allSatisfy { if case .reply = $0 { return true }; return false }
     }
 }
+
+
+// A nonrecursive SOA question for the root has no user-provided host name.
+// This tests the selected resolver's responsiveness, not recursive resolution.
+enum RoutedDNSCheck {
+    enum Result: Equatable, Sendable {
+        case reply(code: Int, milliseconds: Double)
+        case timeout, unavailable
+    }
+
+    static func query(_ id: UInt16) -> [UInt8] {
+        [UInt8(id >> 8), UInt8(truncatingIfNeeded: id), 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 1]
+    }
+
+    static func responseCode(_ data: [UInt8], request: [UInt8]) -> Int? {
+        guard request.count == 17, data.count >= request.count,
+              data.prefix(2) == request.prefix(2), data[2] & 0xf8 == 0x80,
+              data[4] == 0, data[5] == 1, data[12..<17] == request[12..<17] else { return nil }
+        return Int(data[3] & 0x0f)
+    }
+
+    static func test(address: String, allowedServers: [String], routes: [RoutePrefix], link: TunnelLink) -> Result {
+        guard link.index > 0, allowedServers.contains(address),
+              let family = PacketSizeTest.family(of: address, routes: routes) else { return .unavailable }
+        let v4 = family == .ipv4
+        var hints = addrinfo()
+        hints.ai_flags = AI_NUMERICHOST | AI_NUMERICSERV
+        hints.ai_family = v4 ? AF_INET : AF_INET6
+        hints.ai_socktype = SOCK_DGRAM
+        var endpoint: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(address, "53", &hints, &endpoint) == 0, let target = endpoint else { return .unavailable }
+        defer { freeaddrinfo(target) }
+        let fd = socket(hints.ai_family, SOCK_DGRAM, IPPROTO_UDP)
+        guard fd >= 0 else { return .unavailable }
+        defer { close(fd) }
+        var index = link.index
+        guard setsockopt(fd, v4 ? IPPROTO_IP : IPPROTO_IPV6, v4 ? IP_BOUND_IF : IPV6_BOUND_IF, &index, 4) == 0,
+              connect(fd, target.pointee.ai_addr, target.pointee.ai_addrlen) == 0 else { return .unavailable }
+        let message = query(.random(in: .min ... .max))
+        let start = ProcessInfo.processInfo.systemUptime
+        guard message.withUnsafeBytes({ send(fd, $0.baseAddress, $0.count, MSG_DONTWAIT) }) == message.count else {
+            return .unavailable
+        }
+        var event = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        var bytes = [UInt8](repeating: 0, count: 512)
+        let result = poll(&event, 1, 1500)
+        guard result > 0 else { return result == 0 ? .timeout : .unavailable }
+        let count = bytes.withUnsafeMutableBytes { recv(fd, $0.baseAddress, $0.count, MSG_DONTWAIT) }
+        guard count > 0, let code = responseCode(Array(bytes.prefix(count)), request: message) else { return .unavailable }
+        return .reply(code: code, milliseconds: (ProcessInfo.processInfo.systemUptime - start) * 1000)
+    }
+}

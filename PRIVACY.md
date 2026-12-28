@@ -33,7 +33,9 @@ On iOS, WireRoute saves the automatic recovery preference locally per profile. T
 
 On iOS a backup endpoint is opt-in for one connection. WireRoute holds the address and port in the extension while it is connected. Trying the backup sends a WireGuard handshake to that address for the existing peer. Only the switch outcome appears in Tunnel Health events.
 
-The optional iOS packet size, MTU trial and latency tests send small sets of ICMP echo requests through the selected tunnel to the IP address you enter. A separate share button exports only diagnostic measurements without addresses. WireRoute keeps the destination and results in memory while that view is open. It does not add them to Activity or shared session reports.
+The optional iOS and macOS packet size and latency tests and the iOS MTU trial send small sets of ICMP echo requests through the selected tunnel to the IP address you enter. A separate share button exports only diagnostic measurements without addresses. WireRoute keeps the destination and results in memory while that view is open. It does not add them to Activity or shared session reports.
+
+The optional **Check DNS response** action sends one nonrecursive root SOA query through the active tunnel to the first routed standard DNS server in the profile. It does not include browsing history or a user-supplied name. This action is unavailable when encrypted DNS is enabled. The server address and response are excluded from shared measurements and activity history.
 
 **Diagnostics history → Share session report** opens the iOS share sheet for the selected session. The report includes the app version, build number, event times and diagnostic details. It omits profile names and identifiers, Wi-Fi names, keys, addresses, routes, DNS settings and packet contents. WireRoute does not automatically send the report.
 

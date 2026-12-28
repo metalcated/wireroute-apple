@@ -142,3 +142,25 @@ extension TunnelLinkTests {
         XCTAssertFalse(String(decoding: try JSONEncoder().encode(snapshot), as: UTF8.self).contains("host"))
     }
 }
+
+
+extension TunnelLinkTests {
+    func testDNSResponseRequiresMatchingQuestionAndTransaction() throws {
+        let query = RoutedDNSCheck.query(0xabc1)
+        XCTAssertNil(RoutedDNSCheck.responseCode(query, request: query))
+        var reply = query
+        reply[2] = 0x80
+        XCTAssertEqual(RoutedDNSCheck.responseCode(reply, request: query), 0)
+        reply[3] = 5
+        XCTAssertEqual(RoutedDNSCheck.responseCode(reply, request: query), 5)
+        XCTAssertNil(RoutedDNSCheck.responseCode(reply, request: RoutedDNSCheck.query(0xabc2)))
+        reply[14] = 1
+        XCTAssertNil(RoutedDNSCheck.responseCode(reply, request: query))
+        XCTAssertNil(RoutedDNSCheck.responseCode([1], request: query))
+        let link = TunnelLink(id: UUID(), index: 1, networkMTU: nil, activeMTU: 1280)
+        XCTAssertEqual(RoutedDNSCheck.test(address: "192.0.2.1", allowedServers: ["192.0.2.1"],
+                                           routes: [], link: link), .unavailable)
+        XCTAssertEqual(RoutedDNSCheck.test(address: "192.0.2.1", allowedServers: [],
+                                           routes: [try RoutePrefix("192.0.2.0/24")], link: link), .unavailable)
+    }
+}

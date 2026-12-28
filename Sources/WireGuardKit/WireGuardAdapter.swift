@@ -92,6 +92,23 @@ public final class WireGuardAdapter: @unchecked Sendable {
     #if os(iOS) && !SWIFT_PACKAGE
     private let backendEvents = TunnelBackendEvents()
     private var health: TunnelHealthSession?
+    #elseif os(macOS) && !SWIFT_PACKAGE
+    private var liveProfile: UUID?
+    private var livePath = UUID()
+
+    func readHealth(_ request: TunnelHealthRequest, completion: @escaping @Sendable (Data?) -> Void) {
+        workQueue.async { [weak self] in
+            guard let self, request.action == .read, request.profileID == liveProfile,
+                  case .started(_, let generator) = state, let path = networkMonitor?.currentPath, path.status == .satisfied,
+                  let name = interfaceName, let mtu = TunnelLink.readMTU(name), let size = UInt16(exactly: mtu),
+                  if_nametoindex(name) > 0 else { completion(nil); return }
+            var value = TunnelHealthSnapshot(profileID: request.profileID, mtu: size, supportsCheck: false)
+            value.allowsProfileDNSCheck = generator.dnsProtectionPolicy.mode == .profile && !generator.tunnelConfiguration.interface.dns.isEmpty
+            value.transport = path.usesInterfaceType(.wifi) ? .wiFi : path.usesInterfaceType(.wiredEthernet) ? .ethernet : .other
+            value.link = TunnelLink(id: livePath, index: if_nametoindex(name), networkMTU: nil, activeMTU: mtu)
+            completion(try? JSONEncoder().encode(value))
+        }
+    }
     #endif
 
     /// Tunnel device file descriptor.
@@ -257,6 +274,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
                 #if os(iOS) && !SWIFT_PACKAGE
                 self.health = session
                 session?.applied(resolutionResults)
+                #elseif os(macOS) && !SWIFT_PACKAGE
+                self.liveProfile = activityProfileID
+                self.livePath = UUID()
                 #endif
                 completionHandler(nil)
             } catch let error as WireGuardAdapterError {
@@ -294,6 +314,8 @@ public final class WireGuardAdapter: @unchecked Sendable {
             #if os(iOS) && !SWIFT_PACKAGE
             self.health?.finish(reason == nil ? .manualPause : .sessionStopped, reason: reason?.rawValue)
             self.health = nil
+            #elseif os(macOS) && !SWIFT_PACKAGE
+            self.liveProfile = nil
             #endif
             self.state = .stopped
 
@@ -352,6 +374,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     let result = wgSetConfig(handle, wgConfig)
                     #if os(iOS) && !SWIFT_PACKAGE
                     self.health?.applied(resolutionResults, succeeded: result == 0)
+                    #elseif os(macOS) && !SWIFT_PACKAGE
+                    self.liveProfile = result == 0 ? activityProfileID : nil
+                    self.livePath = UUID()
                     #endif
                     #if os(iOS) || os(tvOS)
                     wgDisableSomeRoamingForBrokenMobileSemantics(handle)
@@ -512,6 +537,9 @@ public final class WireGuardAdapter: @unchecked Sendable {
         self.logHandler(.verbose, "Network change detected with \(path.status) route and interface order \(path.availableInterfaces)")
 
         #if os(macOS)
+        #if !SWIFT_PACKAGE
+        livePath = UUID()
+        #endif
         if case .started(let handle, _) = self.state {
             wgBumpSockets(handle)
         }

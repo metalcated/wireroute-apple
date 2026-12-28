@@ -208,13 +208,18 @@
 		6FFACD2021E4D8D500E9A2A5 /* ParseError+WireGuardAppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFACD1E21E4D89600E9A2A5 /* ParseError+WireGuardAppError.swift */; };
 		A71000000000000000000011 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A74000000000000000000011 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
+		A74000000000000000000012 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
 		B821A3300000000000000011 /* TunnelLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3300000000000000001 /* TunnelLink.swift */; };
+		B821A3300000000000000012 /* TunnelLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3300000000000000001 /* TunnelLink.swift */; };
 		B821A3400000000000000011 /* PacketSizeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3400000000000000001 /* PacketSizeTest.swift */; };
+		B821A3400000000000000012 /* PacketSizeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3400000000000000001 /* PacketSizeTest.swift */; };
 		A75000000000000000000011 /* TunnelDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75000000000000000000001 /* TunnelDiagnostics.swift */; };
 		A71000000000000000000012 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A71000000000000000000013 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A74000000000000000000013 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
+		A74000000000000000000014 /* TunnelHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000001 /* TunnelHealth.swift */; };
 		B821A3300000000000000013 /* TunnelLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3300000000000000001 /* TunnelLink.swift */; };
+		B821A3300000000000000014 /* TunnelLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3300000000000000001 /* TunnelLink.swift */; };
 		A75000000000000000000013 /* TunnelDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75000000000000000000001 /* TunnelDiagnostics.swift */; };
 		A71000000000000000000014 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000001 /* ActivityMetrics.swift */; };
 		A71000000000000000000021 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000002 /* ActivityMonitor.swift */; };
@@ -224,6 +229,7 @@
 		A71000000000000000000031 /* ActivityMonitorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000003 /* ActivityMonitorViewController.swift */; };
 		A74000000000000000000031 /* TunnelHealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74000000000000000000003 /* TunnelHealthView.swift */; };
 		B821A3300000000000000031 /* PacketSizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3300000000000000003 /* PacketSizeView.swift */; };
+		B821A3300000000000000032 /* PacketSizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821A3300000000000000003 /* PacketSizeView.swift */; };
 		A71000000000000000000032 /* ActivityMonitorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000004 /* ActivityMonitorViewController.swift */; };
 		A71000000000000000000052 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
 		A71000000000000000000053 /* AutomaticProfilePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000051 /* AutomaticProfilePolicy.swift */; };
@@ -1458,6 +1464,10 @@
 				A72000000000000000000012 /* AutomaticProfilesEditor.swift in Sources */,
 				A73000000000000000000002 /* MacOSVPNRegistrationRepair.swift in Sources */,
 				A71000000000000000000012 /* ActivityMetrics.swift in Sources */,
+				B821A3300000000000000032 /* PacketSizeView.swift in Sources */,
+				B821A3400000000000000012 /* PacketSizeTest.swift in Sources */,
+				B821A3300000000000000012 /* TunnelLink.swift in Sources */,
+				A74000000000000000000012 /* TunnelHealth.swift in Sources */,
 				A71000000000000000000053 /* AutomaticProfilePolicy.swift in Sources */,
 				A71000000000000000000022 /* ActivityMonitor.swift in Sources */,
 				A71000000000000000000032 /* ActivityMonitorViewController.swift in Sources */,
@@ -1552,6 +1562,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A71000000000000000000014 /* ActivityMetrics.swift in Sources */,
+				B821A3300000000000000014 /* TunnelLink.swift in Sources */,
+				A74000000000000000000014 /* TunnelHealth.swift in Sources */,
 				A71000000000000000000055 /* AutomaticProfilePolicy.swift in Sources */,
 				A71000000000000000000024 /* ActivityMonitor.swift in Sources */,
 				6FB1BDB321D4F55700A991BF /* ErrorNotifier.swift in Sources */,

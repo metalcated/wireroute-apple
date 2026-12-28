@@ -51,6 +51,7 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
     var link: TunnelLink?
     var mtuTrial: MTUTrial?
     var backupState: BackupState?
+    var allowsProfileDNSCheck: Bool?
     var suggestedMTU: Int?
     var resolvedFamily: Family?
     var status: Status = .waiting

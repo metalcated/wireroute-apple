@@ -733,7 +733,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         guard let completionHandler = completionHandler else { return }
         let completion = NetworkExtensionCallback(completionHandler)
 
-        #if os(iOS)
+        #if os(iOS) || os(macOS)
         if let request = try? JSONDecoder().decode(TunnelHealthRequest.self, from: messageData) {
             adapter.readHealth(request) { data in completion(data) }
             return

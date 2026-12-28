@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AppKit
+import SwiftUI
 
 @MainActor
 private final class WireRouteActivityChartView: NSView {
@@ -390,7 +391,10 @@ final class ActivityMonitorViewController: NSViewController {
         close.bezelStyle = .regularSquare
         let titleSpacer = NSView()
         titleSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let header = NSStackView(views: [titleStack, titleSpacer, close])
+        let diagnostics = WireRouteButton(title: tr("packetTitle"), target: self, action: #selector(openDiagnostics))
+        diagnostics.bezelStyle = .regularSquare
+        diagnostics.isEnabled = tunnel.isTunnelAvailableToUser
+        let header = NSStackView(views: [titleStack, titleSpacer, diagnostics, close])
         header.orientation = .horizontal
         header.alignment = .top
         header.spacing = 16
@@ -470,6 +474,16 @@ final class ActivityMonitorViewController: NSViewController {
         super.viewWillDisappear()
         refreshTimer?.invalidate()
         refreshTimer = nil
+    }
+
+    @objc private func openDiagnostics() {
+        guard tunnel.isTunnelAvailableToUser else { return }
+        let content = PacketSizeView(tunnel: tunnel, profileID: tunnel.activityProfileIdentifier,
+                                     onClose: { [weak self] in
+                                         guard let self, let sheet = presentedViewControllers?.last else { return }
+                                         dismiss(sheet)
+                                     })
+        presentAsSheet(NSHostingController(rootView: content.frame(width: 570, height: 585)))
     }
 
     @objc private func closeSheet() {
