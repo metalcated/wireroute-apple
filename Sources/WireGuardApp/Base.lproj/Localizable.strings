@@ -1140,3 +1140,23 @@
 "packetJitter" = "Mean RTT variation";
 "packetLatencyInfo" = "Latency uses ten small pings. Variation is the average difference between consecutive replies. Missing replies can also mean ping filtering.";
 "packetReport" = "Share results without addresses";
+
+"backupTitle" = "Backup endpoint";
+"backupPort" = "UDP port";
+"backupAuto" = "Automatic failover";
+"backupOn" = "On";
+"backupOff" = "Off";
+"backupTry" = "Try backup now";
+"backupClear" = "Use primary and clear backup";
+"backupUse" = "Add for this connection";
+"backupError" = "Couldn’t apply the change. Check the connection and use a different endpoint for the same peer.";
+"backupInfo" = "Use a second IP and UDP port operated by the same WireGuard peer. Trying it can interrupt traffic. Automatic failover requires automatic recovery and only runs after both repairs fail. WireRoute returns to the primary on a network change or failed handshake. Disconnecting forgets the backup.";
+"backup.ready" = "Primary in use";
+"backup.trying" = "Waiting for handshake";
+"backup.active" = "Backup verified";
+"backup.failed" = "Backup failed";
+"backup.restoreFailed" = "Reconnect to restore";
+"healthEvent.backupTrying" = "Testing the backup endpoint";
+"healthEvent.backupConfirmed" = "Backup handshake confirmed";
+"healthEvent.backupRestored" = "Primary endpoint restored";
+"healthEvent.backupFailed" = "Endpoint switch failed";

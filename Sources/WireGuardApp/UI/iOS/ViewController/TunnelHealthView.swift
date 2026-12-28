@@ -11,6 +11,7 @@ struct TunnelHealthView: View {
     private let routingMode: TunnelRouteMode
     private let configuredMTU: UInt16?
     @State private var showingHistory = false
+    @State private var showingBackup = false
     @State private var showingPacketSize = false
     @State private var foreground = false
     @State private var snapshot: TunnelHealthSnapshot?
@@ -110,6 +111,12 @@ struct TunnelHealthView: View {
                 Button { showingPacketSize = true } label: {
                     Label(tr("packetTitle"), systemImage: "ruler")
                 }
+                if supportsCheck {
+                    Button { showingBackup = true } label: {
+                        Label(tr("backupTitle"), systemImage: "arrow.triangle.swap")
+                    }
+                    .disabled(snapshot?.link == nil)
+                }
                 Button { showingHistory = true } label: {
                     Label(tr("healthHistory"), systemImage: "clock.arrow.circlepath")
                 }
@@ -173,6 +180,9 @@ struct TunnelHealthView: View {
         .onDisappear { pausePolling() }
         .sheet(isPresented: $showingPacketSize) {
             PacketSizeView(tunnel: tunnel, profileID: profileID)
+        }
+        .sheet(isPresented: $showingBackup) {
+            BackupEndpointView(tunnel: tunnel, profileID: profileID, snapshot: snapshot)
         }
         .sheet(isPresented: $showingHistory) {
             TunnelHistoryView(profile: profileID)
@@ -375,5 +385,86 @@ private struct TunnelHistoryView: View {
         if !rows.contains(where: { $0.session == selected }) { selected = rows.first?.session }
         failed = result == nil
         loaded = true
+    }
+}
+
+
+@MainActor
+private struct BackupEndpointView: View {
+    let tunnel: TunnelContainer
+    let profileID: UUID
+    @State var snapshot: TunnelHealthSnapshot?
+    @State private var host = ""
+    @State private var port = ""
+    @State private var automatic = false
+    @State private var pending: UUID?
+    @State private var failed = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var backup: BackupEndpoint? {
+        guard let port = UInt16(port) else { return nil }
+        let address = BackupEndpoint(host: host.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     port: port, automatic: automatic)
+        return address.valid ? address : nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if snapshot?.link == nil {
+                        Label(tr("healthStatus.unavailable"), systemImage: "network.slash")
+                    } else if let state = snapshot?.backupState {
+                        LabeledContent(tr("backupTitle"), value: tr("backup.\(state.phase.rawValue)"))
+                        LabeledContent(tr("backupAuto"), value: tr(state.automatic ? "backupOn" : "backupOff"))
+                        if state.phase == .ready || state.phase == .failed {
+                            Button(tr("backupTry")) { send(.tryBackup) }
+                                .disabled(snapshot?.mtuTrial != nil || snapshot?.status == .recovering || snapshot?.status == .checking)
+                        }
+                        Button(tr("backupClear")) { send(.clearBackup) }
+                    } else {
+                        TextField(tr("packetDestination"), text: $host)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable)
+                        TextField(tr("backupPort"), text: $port).keyboardType(.numberPad)
+                        Toggle(tr("backupAuto"), isOn: $automatic)
+                        Button(tr("backupUse")) { send(.configureBackup) }.disabled(backup == nil)
+                    }
+                    if failed { Text(tr("backupError")).foregroundStyle(.secondary) }
+                } footer: { Text(tr("backupInfo")) }
+                .disabled(pending != nil)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color(uiColor: WireRouteAppearance.background))
+            .navigationTitle(tr("backupTitle")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(tr("activityDone")) { dismiss() } }
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(2))
+                    if !Task.isCancelled, pending == nil { send(.read) }
+                }
+            }
+            .task(id: pending) {
+                guard let token = pending else { return }
+                do { try await Task.sleep(for: .seconds(6)) } catch { return }
+                if pending == token { snapshot = nil; pending = nil; failed = true }
+            }
+        }
+    }
+
+    private func send(_ action: TunnelHealthRequest.Action) {
+        guard profileID == tunnel.activityProfileIdentifier else { snapshot = nil; return }
+        let token = UUID()
+        pending = token
+        tunnel.readTunnelHealth(action, pathID: snapshot?.link?.id,
+                                backup: action == .configureBackup ? backup : nil) { value in
+            guard pending == token else { return }
+            pending = nil
+            if action != .read {
+                failed = value == nil || (action == .configureBackup && value?.backupState == nil)
+                    || (action == .tryBackup && value?.backupState?.phase != .trying)
+                    || (action == .clearBackup && value?.backupState != nil)
+            }
+            snapshot = value
+        }
     }
 }

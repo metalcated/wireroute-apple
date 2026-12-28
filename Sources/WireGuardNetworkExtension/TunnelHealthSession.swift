@@ -21,6 +21,19 @@ final class TunnelHealthSession {
     private(set) var pathID = UUID()
     private let configuredMTU: UInt16?
     var trial: MTUTrial?
+    var backup: BackupEndpoint?
+    var backupState: BackupState?
+    var backupProof: (id: UUID, previous: WireRouteActivityPeerCounters, address: Endpoint)?
+
+    func backupEvent(_ event: TunnelHealthSnapshot.Event) {
+        monitor.record(event, at: Date(), live: true)
+        flush()
+    }
+
+    var usingBackup: Bool {
+        guard let phase = backupState?.phase else { return false }
+        return phase == .trying || phase == .active || phase == .restoreFailed
+    }
     private var physicalMTU: Int?
     private var signature: PhysicalPath?
     private struct PhysicalPath: Equatable {
@@ -44,7 +57,8 @@ final class TunnelHealthSession {
             }
         }
         value.mtuTrial = trial
-        value.suggestedMTU = signature == nil ? nil : MTUTrial.candidate(value, configured: configuredMTU)
+        value.backupState = backupState
+        value.suggestedMTU = signature == nil || usingBackup ? nil : MTUTrial.candidate(value, configured: configuredMTU)
         return value
     }
 

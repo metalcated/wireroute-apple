@@ -110,3 +110,35 @@ extension TunnelLinkTests {
         XCTAssertNil(PacketSizeTest.Quality([good]).jitter)
     }
 }
+
+
+extension TunnelLinkTests {
+    func testBackupGuardsAndProof() throws {
+        for host in ["::", "::1", "fe80::1", "ff02::1", "::ffff:127.0.0.1", "0.0.0.0", "127.0.0.1",
+                     "255.255.255.255", "224.0.0.1", "example.invalid", "192.0.2.4\\nreplace_peers=true"] {
+            XCTAssertFalse(BackupEndpoint(host: host, port: 100, automatic: true).valid, host)
+        }
+        for host in ["192.0.2.1", "2001:db8::1"] {
+            XCTAssertTrue(BackupEndpoint(host: host, port: 1234, automatic: false).valid)
+            XCTAssertFalse(BackupEndpoint(host: host, port: 0, automatic: false).valid)
+        }
+        let state = BackupState(automatic: true)
+        XCTAssertFalse(state.shouldTry(automaticRecovery: true, exhausted: false, mtuBusy: false))
+        XCTAssertFalse(state.shouldTry(automaticRecovery: false, exhausted: true, mtuBusy: false))
+        XCTAssertFalse(state.shouldTry(automaticRecovery: true, exhausted: true, mtuBusy: true))
+        XCTAssertTrue(state.shouldTry(automaticRecovery: true, exhausted: true, mtuBusy: false))
+        for phase in [BackupState.Phase.active, .trying, .restoreFailed, .failed] {
+            XCTAssertFalse(BackupState(phase: phase, automatic: true).shouldTry(automaticRecovery: true, exhausted: true, mtuBusy: false))
+        }
+        let before = WireRouteActivityPeerCounters(peerIdentifier: "same", receivedBytes: 50, sentBytes: 0,
+                                                   lastHandshake: Date(timeIntervalSince1970: 100))
+        let after = WireRouteActivityPeerCounters(peerIdentifier: "same", receivedBytes: 60, sentBytes: 0,
+                                                  lastHandshake: Date(timeIntervalSince1970: 101))
+        XCTAssertFalse(BackupState.verifies(before, previous: before, matchingEndpoint: true))
+        XCTAssertFalse(BackupState.verifies(after, previous: before, matchingEndpoint: false))
+        XCTAssertTrue(BackupState.verifies(after, previous: before, matchingEndpoint: true))
+        var snapshot = TunnelHealthSnapshot(profileID: UUID(), mtu: 1280, supportsCheck: true)
+        snapshot.backupState = state
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(snapshot), as: UTF8.self).contains("host"))
+    }
+}

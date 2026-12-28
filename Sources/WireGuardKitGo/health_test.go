@@ -100,6 +100,23 @@ func TestHealthHandshake(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	transfer()
+
+	// ChannelBind exposes two routes to the same in-memory device. Change
+	// only that endpoint, check the existing peer and exercise both routes.
+	for _, port := range []int{1, 3, 1} {
+		target := fmt.Sprintf("127.0.0.1:%d", port)
+		update := fmt.Sprintf("public_key=%s\nupdate_only=true\nendpoint=%s\n", public[1], target)
+		if err := tunnelHandles[0].IpcSet(update); err != nil {
+			t.Fatal(err)
+		}
+		runtime, err := tunnelHandles[0].IpcGet()
+		if err != nil || strings.Count(runtime, "public_key=") != 1 ||
+			!strings.Contains(runtime, "endpoint="+target+"\n") ||
+			!strings.Contains(runtime, "allowed_ip=192.0.2.2/32\n") {
+			t.Fatal("endpoint update lost the peer, address, or routes")
+		}
+		transfer()
+	}
 }
 
 func waitForHandshake(t *testing.T) {

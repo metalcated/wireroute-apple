@@ -521,7 +521,13 @@ public final class WireGuardAdapter: @unchecked Sendable {
         if case .temporaryShutdown(let generator) = state {
             health?.observe(path, baseline: initialCounters(generator))
         } else {
+            let previousPath = health?.pathID
             health?.observe(path, baseline: currentCounters())
+            if let health, health.usingBackup {
+                // Equal path callbacks must not silently put the primary address back.
+                if previousPath == health.pathID && path.status == .satisfied { return }
+                restorePrimary(health, failed: false)
+            }
             if let health, let trial = health.trial, trial.pathID != health.pathID { restoreMTU() }
         }
         #endif
@@ -640,11 +646,23 @@ extension WireGuardAdapter {
                 return
             }
             let peers = WireRouteActivityRuntimeParser.peerCounters(from: settings)
+            let wasExhausted = health.monitor.exhaustedPrimaryRecovery
             if health.sample(peers, handle: handle), let revision = health.revision {
-                refreshEndpoint(generator: generator, revision: revision)
+                if health.usingBackup { restorePrimary(health, failed: true) }
+                else { refreshEndpoint(generator: generator, revision: revision) }
             }
             if health.trial?.mustRestore(on: health.pathID, status: health.monitor.snapshot.status) == true {
                 restoreMTU()
+            }
+            if health.backupState?.phase == .active && health.monitor.exhaustedPrimaryRecovery {
+                restorePrimary(health, failed: true)
+            } else if health.backupProof != nil {
+                verifyBackup(health, runtime: settings, peers: peers)
+            } else if !wasExhausted, let backup = health.backupState,
+                      backup.shouldTry(automaticRecovery: health.recoveryEnabled,
+                                       exhausted: health.monitor.exhaustedPrimaryRecovery,
+                                       mtuBusy: health.trial != nil) {
+                tryBackup(health)
             }
             completion(peers)
         }
@@ -656,13 +674,111 @@ extension WireGuardAdapter {
                 completion(nil)
                 return
             }
-            if request.action == .check, case .started(let handle, _) = state {
+            if request.action == .check, health.backupProof == nil, case .started(let handle, _) = state {
                 health.check(handle, peers: currentCounters())
                 health.flush()
             }
+            handleBackupRequest(request, health: health)
             handleMTURequest(request, health: health)
             completion(try? JSONEncoder().encode(health.liveSnapshot(interfaceName: self.interfaceName)))
         }
+    }
+
+    private func handleBackupRequest(_ request: TunnelHealthRequest, health: TunnelHealthSession) {
+        guard request.pathID == health.pathID, health.monitor.snapshot.supportsCheck,
+              case .started(_, let generator) = state else { return }
+        switch request.action {
+        case .configureBackup:
+            guard !health.usingBackup, let backup = request.backup, backup.valid,
+                  let address = backupAddress(backup), address != (generator.resolvedEndpoints.first ?? nil),
+                  address != generator.tunnelConfiguration.peers.first?.endpoint else { return }
+            health.backup = backup
+            health.backupState = BackupState(automatic: backup.automatic)
+        case .tryBackup:
+            guard !health.usingBackup, health.monitor.snapshot.status == .idle ||
+                    health.monitor.snapshot.status == .receiving || health.monitor.snapshot.status == .stalled else { return }
+            tryBackup(health)
+        case .clearBackup:
+            if health.usingBackup { restorePrimary(health, failed: false) }
+            if !health.usingBackup {
+                health.backup = nil
+                health.backupState = nil
+            }
+        default: break
+        }
+    }
+
+    private func backupAddress(_ backup: BackupEndpoint) -> Endpoint? {
+        guard backup.valid, let port = NWEndpoint.Port(rawValue: backup.port) else { return nil }
+        let address = Endpoint(host: NWEndpoint.Host(backup.host), port: port)
+        return address.hasHostAsIPAddress() ? address : nil
+    }
+
+    private func tryBackup(_ health: TunnelHealthSession) {
+        guard case .started(let handle, let generator) = state, health.trial == nil,
+              !health.usingBackup, let backup = health.backup, let address = backupAddress(backup),
+              let primary = generator.resolvedEndpoints.first ?? nil, primary != address,
+              let peer = generator.tunnelConfiguration.peers.first, generator.tunnelConfiguration.peers.count == 1,
+              let baseline = currentCounters().first, baseline.peerIdentifier == peer.publicKey.hexKey else { return }
+        if health.monitor.exhaustedPrimaryRecovery,
+           !health.monitor.stillAwaitingBackup(from: baseline) { return }
+        let alternate = PacketTunnelSettingsGenerator(tunnelConfiguration: generator.tunnelConfiguration,
+            resolvedEndpoints: [address], blockedAddressFamilies: generator.blockedAddressFamilies,
+            dnsProtectionPolicy: generator.dnsProtectionPolicy)
+        let (_, results) = alternate.endpointUapiConfiguration()
+        guard case .success((_, let mapped))? = results.first ?? nil, mapped != primary,
+              setPeerAddress(mapped, handle: handle, peer: peer) else {
+            health.backupState?.phase = .failed
+            health.backupEvent(.backupFailed)
+            return
+        }
+        let id = UUID()
+        health.backupProof = (id, baseline, mapped)
+        health.backupState?.phase = .trying
+        health.applied(results)
+        health.backupEvent(.backupTrying)
+        guard wgRequestHandshake(handle, peer.publicKey.hexKey) else {
+            restorePrimary(health, failed: true)
+            return
+        }
+        workQueue.asyncAfter(deadline: .now() + TunnelHealthMonitor.checkTimeout) { [weak self] in
+            guard let self, let health = self.health, health.backupProof?.id == id else { return }
+            restorePrimary(health, failed: true)
+        }
+    }
+
+    private func setPeerAddress(_ address: Endpoint, handle: Int32, peer: PeerConfiguration) -> Bool {
+        guard address.hasHostAsIPAddress() else { return false }
+        let settings = "public_key=\(peer.publicKey.hexKey)\nupdate_only=true\nendpoint=\(address.stringRepresentation)\n"
+        guard wgSetConfig(handle, settings) == 0 else { return false }
+        wgDisableSomeRoamingForBrokenMobileSemantics(handle)
+        return true
+    }
+
+    private func verifyBackup(_ health: TunnelHealthSession, runtime: String, peers: [WireRouteActivityPeerCounters]) {
+        guard let proof = health.backupProof, peers.count == 1, let sample = peers.first else { return }
+        let address = runtime.split(whereSeparator: \.isNewline).first { $0.hasPrefix("endpoint=") }
+            .flatMap { Endpoint(from: String($0.dropFirst("endpoint=".count))) }
+        guard BackupState.verifies(sample, previous: proof.previous, matchingEndpoint: address == proof.address) else { return }
+        health.backupProof = nil
+        health.backupState?.phase = .active
+        health.backupEvent(.backupConfirmed)
+    }
+
+    private func restorePrimary(_ health: TunnelHealthSession, failed: Bool) {
+        guard health.usingBackup, case .started(let handle, let primary) = state,
+              let peer = primary.tunnelConfiguration.peers.first else { return }
+        health.backupProof = nil
+        let (_, results) = primary.endpointUapiConfiguration()
+        guard case .success((_, let address))? = results.first ?? nil,
+              setPeerAddress(address, handle: handle, peer: peer) else {
+            health.backupState?.phase = .restoreFailed
+            health.backupEvent(.backupFailed)
+            return
+        }
+        health.applied(results)
+        health.backupState?.phase = failed ? .failed : .ready
+        health.backupEvent(failed ? .backupFailed : .backupRestored)
     }
 
     private func handleMTURequest(_ request: TunnelHealthRequest, health: TunnelHealthSession) {
@@ -719,7 +835,7 @@ extension WireGuardAdapter {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let resolved = DNSResolver.resolveSync(endpoints: [endpoint])
             self?.workQueue.async { [weak self] in
-                guard let self, let health, health.revision == revision, health.recoveryEnabled,
+                guard let self, let health, !health.usingBackup, health.revision == revision, health.recoveryEnabled,
                       case .started(let handle, let current) = state,
                       current.tunnelConfiguration === configuration else { return }
                 // Traffic may already have resumed between the last sample and DNS completion.

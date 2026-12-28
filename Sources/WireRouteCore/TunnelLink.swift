@@ -82,3 +82,40 @@ struct MTUTrial: Codable, Equatable, Sendable {
         pathID != path || status == .offline || status == .unavailable || status == .stalled || status == .recovering
     }
 }
+
+
+// Accepted only for a live single-peer session. Keep host and port separate
+// so the caller cannot inject additional UAPI fields.
+struct BackupEndpoint: Codable, Equatable, Sendable {
+    let host: String
+    let port: UInt16
+    let automatic: Bool
+
+    var valid: Bool {
+        guard port > 0, host.utf8.count <= 45,
+              host.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) ||
+                  (97...102).contains($0) || $0 == 46 || $0 == 58 }) else { return false }
+        if let ip = IPv4Address(host) {
+            let bytes = Array(ip.rawValue)
+            return bytes[0] > 0 && bytes[0] != 127 && bytes[0] < 224 && !(bytes[0] == 169 && bytes[1] == 254)
+        }
+        guard let ip = IPv6Address(host) else { return false }
+        return !ip.isLinkLocal && !ip.isMulticast && !ip.isLoopback && ip != .any && !ip.isIPv4Mapped
+    }
+}
+
+struct BackupState: Codable, Sendable, Equatable {
+    enum Phase: String, Codable, Sendable { case ready, trying, active, failed, restoreFailed }
+    var phase: Phase = .ready
+    let automatic: Bool
+
+    func shouldTry(automaticRecovery: Bool, exhausted: Bool, mtuBusy: Bool) -> Bool {
+        phase == .ready && automatic && automaticRecovery && exhausted && !mtuBusy
+    }
+
+    static func verifies(_ sample: WireRouteActivityPeerCounters, previous: WireRouteActivityPeerCounters,
+                         matchingEndpoint: Bool) -> Bool {
+        matchingEndpoint && sample.peerIdentifier == previous.peerIdentifier &&
+            (sample.lastHandshake ?? .distantPast) > (previous.lastHandshake ?? .distantPast)
+    }
+}

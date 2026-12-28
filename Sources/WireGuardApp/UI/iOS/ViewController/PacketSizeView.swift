@@ -7,7 +7,7 @@ struct PacketSizeView: View {
     let tunnel: TunnelContainer
     let profileID: UUID
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scene
+    @State private var foreground = false
     @State private var target = ""
     @State private var snapshot: TunnelHealthSnapshot?
     @State private var results: [PacketSizeTest.Result] = []
@@ -114,8 +114,16 @@ struct PacketSizeView: View {
             .background(Color(uiColor: WireRouteAppearance.background))
             .navigationTitle(tr("packetTitle")).navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(tr("activityDone")) { dismiss() } }
-            .task(id: scene) {
-                guard scene == .active else { invalidate(); return }
+            .onAppear { foreground = UIApplication.shared.applicationState == .active }
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { _ in
+                foreground = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)) { _ in
+                foreground = false
+                invalidate()
+            }
+            .task(id: foreground) {
+                guard foreground else { invalidate(); return }
                 while !Task.isCancelled {
                     refresh()
                     try? await Task.sleep(for: .seconds(2))
@@ -143,7 +151,7 @@ struct PacketSizeView: View {
                 do { try await Task.sleep(for: .seconds(18)) } catch { return }
                 if transaction == token { invalidate(); trialFailed = true }
             }
-            .onDisappear { invalidate() }
+            .onDisappear { foreground = false; invalidate() }
         }
     }
 

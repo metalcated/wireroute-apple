@@ -4,12 +4,16 @@ import Foundation
 
 /// The live request identifies a profile. Diagnostics never include peer identifiers or UAPI text.
 struct TunnelHealthRequest: Codable, Sendable {
-    enum Action: String, Codable, Sendable { case read, check, tryMTU, keepMTU, restoreMTU }
+    enum Action: String, Codable, Sendable {
+        case read, check, tryMTU, keepMTU, restoreMTU
+        case configureBackup, tryBackup, clearBackup
+    }
 
     let profileID: UUID
     let action: Action
     var pathID: UUID?
     var trialID: UUID?
+    var backup: BackupEndpoint?
 }
 
 struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
@@ -17,6 +21,7 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
         case waiting, offline, idle, receiving, checking, stalled, recovering, unavailable
     }
     enum Event: String, Codable, Sendable {
+        case backupTrying, backupConfirmed, backupRestored, backupFailed
         case sessionStarted, sessionStopped, profileReplaced, manualPause
         case pathChanged, pathLost, pathRestored, routeUpdated, routeCoalesced
         case backendPaused, backendResumed, backendFailed, endpointFamily, routeFailed, bindFailed, bindUpdated
@@ -45,6 +50,7 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
     // Live only. The history writer persists Entry values, never device interfaces.
     var link: TunnelLink?
     var mtuTrial: MTUTrial?
+    var backupState: BackupState?
     var suggestedMTU: Int?
     var resolvedFamily: Family?
     var status: Status = .waiting
@@ -89,6 +95,9 @@ struct TunnelHealthMonitor: Sendable {
     private static let retryWindow: TimeInterval = 110
     private static let handshakeSize: UInt64 = 148
     private static let minimumDemand: UInt64 = 64 // Exclude an isolated 32-byte keepalive.
+    var exhaustedPrimaryRecovery: Bool {
+        outageAttempts >= 2 && snapshot.status == .stalled && recoveryStart == nil && firstSend != nil
+    }
     private var previous = [String: WireRouteActivityPeerCounters]()
     private var previousTime: TimeInterval?
     private var pathStart: TimeInterval?
@@ -214,6 +223,11 @@ struct TunnelHealthMonitor: Sendable {
         guard check != nil else { return }
         record(.checkFailed, at: date, live: true, automatic: check == .automatic)
         // A send error is still subject to the grace period before any automatic repair.
+    }
+
+    func stillAwaitingBackup(from peer: WireRouteActivityPeerCounters) -> Bool {
+        guard exhaustedPrimaryRecovery, let baseline = previous[peer.peerIdentifier] else { return false }
+        return baseline.receivedBytes == peer.receivedBytes && baseline.lastHandshake == peer.lastHandshake
     }
 
     func stillAwaitingResponse(from peer: WireRouteActivityPeerCounters) -> Bool {
