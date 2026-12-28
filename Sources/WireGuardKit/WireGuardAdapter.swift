@@ -353,7 +353,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     #if os(iOS) && !SWIFT_PACKAGE
                     self.health?.applied(resolutionResults, succeeded: result == 0)
                     #endif
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     wgDisableSomeRoamingForBrokenMobileSemantics(handle)
                     #endif
 
@@ -465,7 +465,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
         if handle < 0 {
             throw WireGuardAdapterError.startWireGuardBackend(handle)
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         wgDisableSomeRoamingForBrokenMobileSemantics(handle)
         #endif
         return handle
@@ -514,8 +514,8 @@ public final class WireGuardAdapter: @unchecked Sendable {
         if case .started(let handle, _) = self.state {
             wgBumpSockets(handle)
         }
-        #elseif os(iOS)
-        #if !SWIFT_PACKAGE
+        #elseif os(iOS) || os(tvOS)
+        #if os(iOS) && !SWIFT_PACKAGE
         defer { health?.flush() }
         if case .temporaryShutdown(let generator) = state {
             health?.observe(path, baseline: initialCounters(generator))
@@ -527,13 +527,13 @@ public final class WireGuardAdapter: @unchecked Sendable {
         case .started(let handle, let settingsGenerator):
             if path.status.isSatisfiable {
                 let (wgConfig, resolutionResults) = settingsGenerator.endpointUapiConfiguration()
-                #if !SWIFT_PACKAGE
+                #if os(iOS) && !SWIFT_PACKAGE
                 guard health?.shouldApply(resolutionResults) != false else { return }
                 #endif
                 self.logEndpointResolutionResults(resolutionResults)
 
                 let result = wgSetConfig(handle, wgConfig)
-                #if !SWIFT_PACKAGE
+                #if os(iOS) && !SWIFT_PACKAGE
                 health?.applied(resolutionResults, rebinding: true, succeeded: result == 0)
                 #endif
                 wgDisableSomeRoamingForBrokenMobileSemantics(handle)
@@ -543,7 +543,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
 
                 self.state = .temporaryShutdown(settingsGenerator)
                 wgTurnOff(handle)
-                #if !SWIFT_PACKAGE
+                #if os(iOS) && !SWIFT_PACKAGE
                 health?.backendState(.backendPaused)
                 #endif
             }
@@ -563,12 +563,12 @@ public final class WireGuardAdapter: @unchecked Sendable {
                     try self.startWireGuardBackend(wgConfig: wgConfig),
                     settingsGenerator
                 )
-                #if !SWIFT_PACKAGE
+                #if os(iOS) && !SWIFT_PACKAGE
                 health?.applied(resolutionResults)
                 health?.backendState(.backendResumed)
                 #endif
             } catch {
-                #if !SWIFT_PACKAGE
+                #if os(iOS) && !SWIFT_PACKAGE
                 health?.backendState(.backendFailed)
                 #endif
                 self.logHandler(.error, "Failed to restart backend: \(error.localizedDescription)")

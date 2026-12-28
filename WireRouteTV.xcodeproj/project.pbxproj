@@ -1,0 +1,715 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0059138A81B30B0C422D1377 /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C268B04E552642C9242368 /* ActivityMetrics.swift */; };
+		00D3A85BAFC61BE77EBD92BD /* IPAddressRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BFFF96A406C2C3E69DE5492 /* IPAddressRange.swift */; };
+		05AE66A109E428D3FE587629 /* IPAddress+AddrInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E47088E3D9647F28E7DFFD3 /* IPAddress+AddrInfo.swift */; };
+		103A502002F62E07146B42B2 /* TunnelConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07BDDD071D60CCF07180C079 /* TunnelConfiguration.swift */; };
+		14C425C67F51637111BA9E4E /* PrivateKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F154768074143D066E2A529 /* PrivateKey.swift */; };
+		28DFCB4D18E0C80BF8176956 /* IPFamily.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20EF36EA7B51A852D767D697 /* IPFamily.swift */; };
+		2CC9717D6D9D6FEDBB2735CF /* DNSResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C444BF596C5179C0437496 /* DNSResolver.swift */; };
+		2F95E10232445C9C21B0A059 /* String+ArrayConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1F88488AA6E57372677038 /* String+ArrayConversion.swift */; };
+		338FBFFA87A091BEB37D1005 /* WireGuardAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27BFEEA6446AD47B2CFEB15C /* WireGuardAdapter.swift */; };
+		35126045B174FE627264D5BA /* TunnelConfiguration+WgQuickConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00D553BC78802BA6C02AA61 /* TunnelConfiguration+WgQuickConfig.swift */; };
+		3930D89735263B071EFE25CD /* DNSServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC41ADCB59329D7C8AFC5511 /* DNSServer.swift */; };
+		3A24CF3938F162DB55BF0EEC /* key.c in Sources */ = {isa = PBXBuildFile; fileRef = C41F3E7C806402E60D3F4547 /* key.c */; };
+		3FF12FAF1FE2ADDA7D272045 /* DNSServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC41ADCB59329D7C8AFC5511 /* DNSServer.swift */; };
+		4148F04233AE05F1D129C05B /* WireRouteBrand.pdf in Resources */ = {isa = PBXBuildFile; fileRef = A443BFB32ACDF11290740E94 /* WireRouteBrand.pdf */; };
+		45D5AF760E891B50E864A914 /* Endpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14DE03F8E1D51C76F2837E80 /* Endpoint.swift */; };
+		490D17E25E0B97B62309570E /* IPAddress+AddrInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E47088E3D9647F28E7DFFD3 /* IPAddress+AddrInfo.swift */; };
+		4D78B435702C2921E1EFEA4C /* DNSResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C444BF596C5179C0437496 /* DNSResolver.swift */; };
+		4EB79CAC34FC22C66DC8B2AA /* RoutePrefix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339BE69D90D8D217CA935362 /* RoutePrefix.swift */; };
+		4ED08C033B7EF33F6B18E897 /* TunnelRoutingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A91BF7140CCDE538A48BF78 /* TunnelRoutingPolicy.swift */; };
+		50F51C8EDCD7C44F31D0E095 /* PeerConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43A396D08CE4F23C546D1C61 /* PeerConfiguration.swift */; };
+		5298D2372AE85CC05DE8A660 /* RoutingPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFCC2DD2A3559F8D17BE7070 /* RoutingPlan.swift */; };
+		54A17AE1BE5EAE322D86CAD6 /* Array+ConcurrentMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0433BE94790041A986B815CD /* Array+ConcurrentMap.swift */; };
+		62F54F014175A7EAB8ABF364 /* x25519.c in Sources */ = {isa = PBXBuildFile; fileRef = 9CC7B6F2BBA1B59B0BAC3229 /* x25519.c */; };
+		7014B1E78BF73752B2C17D80 /* Endpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14DE03F8E1D51C76F2837E80 /* Endpoint.swift */; };
+		7173ADF0250A4D8CAE726BD9 /* String+ArrayConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1F88488AA6E57372677038 /* String+ArrayConversion.swift */; };
+		75B43213A7448F779F86D44C /* TVProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C80E81CAB2D4C717BCA79F8 /* TVProfile.swift */; };
+		77609F7ECE210D1E6055EAB7 /* TunnelConfiguration+WgQuickConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00D553BC78802BA6C02AA61 /* TunnelConfiguration+WgQuickConfig.swift */; };
+		77A5DAE7CECE13CBC0CD145F /* Array+ConcurrentMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0433BE94790041A986B815CD /* Array+ConcurrentMap.swift */; };
+		77E636B265DA313CC7DDDB8D /* InterfaceConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3890884EECE1E8A653687FE /* InterfaceConfiguration.swift */; };
+		893B9E57D17FD5DBFB5FBF3C /* ActivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C268B04E552642C9242368 /* ActivityMetrics.swift */; };
+		8956EFB6437FE139FD5907E6 /* TVProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C80E81CAB2D4C717BCA79F8 /* TVProfile.swift */; };
+		94666FBA0106A4D4400FFF25 /* InterfaceConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3890884EECE1E8A653687FE /* InterfaceConfiguration.swift */; };
+		A3C84DB91FF25DDC9165B37E /* WireRouteTVTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C5F1BC581849FE14BB8EF9F6 /* WireRouteTVTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AD2B6275F0FC5CC53D9B41C5 /* IPAddressRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BFFF96A406C2C3E69DE5492 /* IPAddressRange.swift */; };
+		B11FE9F775587EF3028E5043 /* TunnelRoutingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A91BF7140CCDE538A48BF78 /* TunnelRoutingPolicy.swift */; };
+		B9D34BFA3915F98344E90A34 /* PeerConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43A396D08CE4F23C546D1C61 /* PeerConfiguration.swift */; };
+		D2230B65DDA1E44F1A0C7F01 /* key.c in Sources */ = {isa = PBXBuildFile; fileRef = C41F3E7C806402E60D3F4547 /* key.c */; };
+		DCD8F5CA97F294BEF363B7DA /* PacketTunnelSettingsGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289B3746949017FC3FE6F83B /* PacketTunnelSettingsGenerator.swift */; };
+		DE5B3DEFB1A909904CF505D1 /* PrivateKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F154768074143D066E2A529 /* PrivateKey.swift */; };
+		E23C59219042F2103ECA2B5F /* TunnelConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07BDDD071D60CCF07180C079 /* TunnelConfiguration.swift */; };
+		E258369776119635705944D1 /* TVStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39FE2978D8558DDAA8534A56 /* TVStore.swift */; };
+		E2F02A043670F3395E0D4069 /* IPFamily.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20EF36EA7B51A852D767D697 /* IPFamily.swift */; };
+		EE0765F7ADE629C965F9BB67 /* WireRouteTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1221512D778605FC1B0739E5 /* WireRouteTV.swift */; };
+		F1DAB19236E1CF50D90C8920 /* x25519.c in Sources */ = {isa = PBXBuildFile; fileRef = 9CC7B6F2BBA1B59B0BAC3229 /* x25519.c */; };
+		FB8EF9970DECD15F53807F05 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37B7631F9331E342D060AA9 /* PacketTunnelProvider.swift */; };
+		FC782B79441FD91BD0F3CDD6 /* RoutingPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFCC2DD2A3559F8D17BE7070 /* RoutingPlan.swift */; };
+		FC8C77258CCBFAF8D27DA39D /* RoutePrefix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339BE69D90D8D217CA935362 /* RoutePrefix.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6CB351FB67E18DB2F8DD1774 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C5C7A8B719F040E5F71E8948 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9CE5C1A2E24F4770276A604A;
+			remoteInfo = WireRouteTVTunnel;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		ACCDCFFBD2853A747AEFDECE /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A3C84DB91FF25DDC9165B37E /* WireRouteTVTunnel.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0433BE94790041A986B815CD /* Array+ConcurrentMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array+ConcurrentMap.swift"; sourceTree = "<group>"; };
+		07BDDD071D60CCF07180C079 /* TunnelConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelConfiguration.swift; sourceTree = "<group>"; };
+		0F154768074143D066E2A529 /* PrivateKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateKey.swift; sourceTree = "<group>"; };
+		1221512D778605FC1B0739E5 /* WireRouteTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireRouteTV.swift; sourceTree = "<group>"; };
+		14DE03F8E1D51C76F2837E80 /* Endpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Endpoint.swift; sourceTree = "<group>"; };
+		20EF36EA7B51A852D767D697 /* IPFamily.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPFamily.swift; sourceTree = "<group>"; };
+		27BFEEA6446AD47B2CFEB15C /* WireGuardAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireGuardAdapter.swift; sourceTree = "<group>"; };
+		289B3746949017FC3FE6F83B /* PacketTunnelSettingsGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelSettingsGenerator.swift; sourceTree = "<group>"; };
+		339BE69D90D8D217CA935362 /* RoutePrefix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePrefix.swift; sourceTree = "<group>"; };
+		39FE2978D8558DDAA8534A56 /* TVStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVStore.swift; sourceTree = "<group>"; };
+		3BFFF96A406C2C3E69DE5492 /* IPAddressRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPAddressRange.swift; sourceTree = "<group>"; };
+		421A90639CDE619A4520180B /* Bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridge.h; sourceTree = "<group>"; };
+		43A396D08CE4F23C546D1C61 /* PeerConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeerConfiguration.swift; sourceTree = "<group>"; };
+		64C444BF596C5179C0437496 /* DNSResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSResolver.swift; sourceTree = "<group>"; };
+		6A91BF7140CCDE538A48BF78 /* TunnelRoutingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelRoutingPolicy.swift; sourceTree = "<group>"; };
+		777745738CCF1E1FFC32FF33 /* TV.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TV.entitlements; sourceTree = "<group>"; };
+		7C1F88488AA6E57372677038 /* String+ArrayConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+ArrayConversion.swift"; sourceTree = "<group>"; };
+		7E47088E3D9647F28E7DFFD3 /* IPAddress+AddrInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IPAddress+AddrInfo.swift"; sourceTree = "<group>"; };
+		8C80E81CAB2D4C717BCA79F8 /* TVProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVProfile.swift; sourceTree = "<group>"; };
+		9CC7B6F2BBA1B59B0BAC3229 /* x25519.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = x25519.c; sourceTree = "<group>"; };
+		A443BFB32ACDF11290740E94 /* WireRouteBrand.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = WireRouteBrand.pdf; sourceTree = "<group>"; };
+		A633665D2E48459BC83C5B82 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		B2C268B04E552642C9242368 /* ActivityMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMetrics.swift; sourceTree = "<group>"; };
+		B37B7631F9331E342D060AA9 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		BBDFFA3E61E65283F6ECD7B7 /* WireRouteTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WireRouteTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C41F3E7C806402E60D3F4547 /* key.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = key.c; sourceTree = "<group>"; };
+		C5F1BC581849FE14BB8EF9F6 /* WireRouteTVTunnel.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WireRouteTVTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DC41ADCB59329D7C8AFC5511 /* DNSServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSServer.swift; sourceTree = "<group>"; };
+		E471C2242563C1F5C2E32D7B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E6F6602EC595B1E9774115B5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F00D553BC78802BA6C02AA61 /* TunnelConfiguration+WgQuickConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TunnelConfiguration+WgQuickConfig.swift"; sourceTree = "<group>"; };
+		F3890884EECE1E8A653687FE /* InterfaceConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceConfiguration.swift; sourceTree = "<group>"; };
+		FFCC2DD2A3559F8D17BE7070 /* RoutingPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutingPlan.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		02F1E35BDADBB18933916720 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				052CFCA1EF68AF48597EE9C6 /* Shared */,
+				B353107D49FEA6365103B0E9 /* TV */,
+				A7B8BEE9EEA68A3F5B3B5CD2 /* WireGuardApp */,
+				E6FE5CE2A0A24ED629931CCD /* WireGuardKit */,
+				8B7360EECB161BA0A8B8A2D6 /* WireGuardKitC */,
+				6D86B6C83A0E9B14049E548E /* WireRouteCore */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		052CFCA1EF68AF48597EE9C6 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				E5E48F0D504C2CA1D4F3BEF5 /* Model */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		0DEB6A56FB02300F6D49AF2F /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A633665D2E48459BC83C5B82 /* Config.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		481514470628C0270EF20353 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E6F6602EC595B1E9774115B5 /* Info.plist */,
+				39FE2978D8558DDAA8534A56 /* TVStore.swift */,
+				1221512D778605FC1B0739E5 /* WireRouteTV.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		6A05554E58D2B6127E98F821 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				421A90639CDE619A4520180B /* Bridge.h */,
+				777745738CCF1E1FFC32FF33 /* TV.entitlements */,
+				8C80E81CAB2D4C717BCA79F8 /* TVProfile.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		6D86B6C83A0E9B14049E548E /* WireRouteCore */ = {
+			isa = PBXGroup;
+			children = (
+				B2C268B04E552642C9242368 /* ActivityMetrics.swift */,
+				20EF36EA7B51A852D767D697 /* IPFamily.swift */,
+				339BE69D90D8D217CA935362 /* RoutePrefix.swift */,
+				FFCC2DD2A3559F8D17BE7070 /* RoutingPlan.swift */,
+				6A91BF7140CCDE538A48BF78 /* TunnelRoutingPolicy.swift */,
+			);
+			path = WireRouteCore;
+			sourceTree = "<group>";
+		};
+		8B7360EECB161BA0A8B8A2D6 /* WireGuardKitC */ = {
+			isa = PBXGroup;
+			children = (
+				C41F3E7C806402E60D3F4547 /* key.c */,
+				9CC7B6F2BBA1B59B0BAC3229 /* x25519.c */,
+			);
+			path = WireGuardKitC;
+			sourceTree = "<group>";
+		};
+		A7B8BEE9EEA68A3F5B3B5CD2 /* WireGuardApp */ = {
+			isa = PBXGroup;
+			children = (
+				0DEB6A56FB02300F6D49AF2F /* Config */,
+				F7707A4144B1D7E43ED8410E /* UI */,
+			);
+			path = WireGuardApp;
+			sourceTree = "<group>";
+		};
+		B353107D49FEA6365103B0E9 /* TV */ = {
+			isa = PBXGroup;
+			children = (
+				481514470628C0270EF20353 /* App */,
+				F62B67017FF98903CB267B12 /* Extension */,
+				6A05554E58D2B6127E98F821 /* Shared */,
+			);
+			path = TV;
+			sourceTree = "<group>";
+		};
+		D4CEFAB1FA67FA2098FA229E /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				EA9CFAACACD5E6C82A73600F /* Assets.xcassets */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		E5E48F0D504C2CA1D4F3BEF5 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				7C1F88488AA6E57372677038 /* String+ArrayConversion.swift */,
+				F00D553BC78802BA6C02AA61 /* TunnelConfiguration+WgQuickConfig.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		E6FE5CE2A0A24ED629931CCD /* WireGuardKit */ = {
+			isa = PBXGroup;
+			children = (
+				0433BE94790041A986B815CD /* Array+ConcurrentMap.swift */,
+				64C444BF596C5179C0437496 /* DNSResolver.swift */,
+				DC41ADCB59329D7C8AFC5511 /* DNSServer.swift */,
+				14DE03F8E1D51C76F2837E80 /* Endpoint.swift */,
+				F3890884EECE1E8A653687FE /* InterfaceConfiguration.swift */,
+				7E47088E3D9647F28E7DFFD3 /* IPAddress+AddrInfo.swift */,
+				3BFFF96A406C2C3E69DE5492 /* IPAddressRange.swift */,
+				289B3746949017FC3FE6F83B /* PacketTunnelSettingsGenerator.swift */,
+				43A396D08CE4F23C546D1C61 /* PeerConfiguration.swift */,
+				0F154768074143D066E2A529 /* PrivateKey.swift */,
+				07BDDD071D60CCF07180C079 /* TunnelConfiguration.swift */,
+				27BFEEA6446AD47B2CFEB15C /* WireGuardAdapter.swift */,
+			);
+			path = WireGuardKit;
+			sourceTree = "<group>";
+		};
+		EA9CFAACACD5E6C82A73600F /* Assets.xcassets */ = {
+			isa = PBXGroup;
+			children = (
+				F1E2A0120679A1FABD390B0D /* WireRouteBrand.imageset */,
+			);
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		EE9D84F478C321F7733F662A = {
+			isa = PBXGroup;
+			children = (
+				02F1E35BDADBB18933916720 /* Sources */,
+				F6640CB7775F1A90B186BB6C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F1E2A0120679A1FABD390B0D /* WireRouteBrand.imageset */ = {
+			isa = PBXGroup;
+			children = (
+				A443BFB32ACDF11290740E94 /* WireRouteBrand.pdf */,
+			);
+			path = WireRouteBrand.imageset;
+			sourceTree = "<group>";
+		};
+		F62B67017FF98903CB267B12 /* Extension */ = {
+			isa = PBXGroup;
+			children = (
+				E471C2242563C1F5C2E32D7B /* Info.plist */,
+				B37B7631F9331E342D060AA9 /* PacketTunnelProvider.swift */,
+			);
+			path = Extension;
+			sourceTree = "<group>";
+		};
+		F6640CB7775F1A90B186BB6C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BBDFFA3E61E65283F6ECD7B7 /* WireRouteTV.app */,
+				C5F1BC581849FE14BB8EF9F6 /* WireRouteTVTunnel.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F7707A4144B1D7E43ED8410E /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				D4CEFAB1FA67FA2098FA229E /* iOS */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		24C3BAEA709F55655D4DFD97 /* WireRouteTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 157AD890F7D3DC715D424C75 /* Build configuration list for PBXNativeTarget "WireRouteTV" */;
+			buildPhases = (
+				108AC7F14EA1407B5F1F3AEE /* Sources */,
+				A4B9F8B7A4C194998BBE66DF /* Resources */,
+				ACCDCFFBD2853A747AEFDECE /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1A707AEB46693CB6A4CAFBA1 /* PBXTargetDependency */,
+			);
+			name = WireRouteTV;
+			packageProductDependencies = (
+			);
+			productName = WireRouteTV;
+			productReference = BBDFFA3E61E65283F6ECD7B7 /* WireRouteTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9CE5C1A2E24F4770276A604A /* WireRouteTVTunnel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6F2569DD80D8CC105137A6A3 /* Build configuration list for PBXNativeTarget "WireRouteTVTunnel" */;
+			buildPhases = (
+				B1648F5D42D583A364BCEFED /* Build WireGuard engine for Apple TV */,
+				CF80D948FE1907A7E27210D3 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WireRouteTVTunnel;
+			packageProductDependencies = (
+			);
+			productName = WireRouteTVTunnel;
+			productReference = C5F1BC581849FE14BB8EF9F6 /* WireRouteTVTunnel.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C5C7A8B719F040E5F71E8948 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					24C3BAEA709F55655D4DFD97 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					9CE5C1A2E24F4770276A604A = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 8C7E7525CC37DA5BB6FB241E /* Build configuration list for PBXProject "WireRouteTV" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = EE9D84F478C321F7733F662A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F6640CB7775F1A90B186BB6C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				24C3BAEA709F55655D4DFD97 /* WireRouteTV */,
+				9CE5C1A2E24F4770276A604A /* WireRouteTVTunnel */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A4B9F8B7A4C194998BBE66DF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4148F04233AE05F1D129C05B /* WireRouteBrand.pdf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		B1648F5D42D583A364BCEFED /* Build WireGuard engine for Apple TV */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build WireGuard engine for Apple TV";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n/usr/bin/make -C \"$SRCROOT/Sources/WireGuardKitGo\" build\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		108AC7F14EA1407B5F1F3AEE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				893B9E57D17FD5DBFB5FBF3C /* ActivityMetrics.swift in Sources */,
+				77A5DAE7CECE13CBC0CD145F /* Array+ConcurrentMap.swift in Sources */,
+				2CC9717D6D9D6FEDBB2735CF /* DNSResolver.swift in Sources */,
+				3930D89735263B071EFE25CD /* DNSServer.swift in Sources */,
+				45D5AF760E891B50E864A914 /* Endpoint.swift in Sources */,
+				490D17E25E0B97B62309570E /* IPAddress+AddrInfo.swift in Sources */,
+				00D3A85BAFC61BE77EBD92BD /* IPAddressRange.swift in Sources */,
+				28DFCB4D18E0C80BF8176956 /* IPFamily.swift in Sources */,
+				94666FBA0106A4D4400FFF25 /* InterfaceConfiguration.swift in Sources */,
+				50F51C8EDCD7C44F31D0E095 /* PeerConfiguration.swift in Sources */,
+				DE5B3DEFB1A909904CF505D1 /* PrivateKey.swift in Sources */,
+				4EB79CAC34FC22C66DC8B2AA /* RoutePrefix.swift in Sources */,
+				5298D2372AE85CC05DE8A660 /* RoutingPlan.swift in Sources */,
+				7173ADF0250A4D8CAE726BD9 /* String+ArrayConversion.swift in Sources */,
+				75B43213A7448F779F86D44C /* TVProfile.swift in Sources */,
+				E258369776119635705944D1 /* TVStore.swift in Sources */,
+				35126045B174FE627264D5BA /* TunnelConfiguration+WgQuickConfig.swift in Sources */,
+				E23C59219042F2103ECA2B5F /* TunnelConfiguration.swift in Sources */,
+				B11FE9F775587EF3028E5043 /* TunnelRoutingPolicy.swift in Sources */,
+				EE0765F7ADE629C965F9BB67 /* WireRouteTV.swift in Sources */,
+				D2230B65DDA1E44F1A0C7F01 /* key.c in Sources */,
+				62F54F014175A7EAB8ABF364 /* x25519.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF80D948FE1907A7E27210D3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0059138A81B30B0C422D1377 /* ActivityMetrics.swift in Sources */,
+				54A17AE1BE5EAE322D86CAD6 /* Array+ConcurrentMap.swift in Sources */,
+				4D78B435702C2921E1EFEA4C /* DNSResolver.swift in Sources */,
+				3FF12FAF1FE2ADDA7D272045 /* DNSServer.swift in Sources */,
+				7014B1E78BF73752B2C17D80 /* Endpoint.swift in Sources */,
+				05AE66A109E428D3FE587629 /* IPAddress+AddrInfo.swift in Sources */,
+				AD2B6275F0FC5CC53D9B41C5 /* IPAddressRange.swift in Sources */,
+				E2F02A043670F3395E0D4069 /* IPFamily.swift in Sources */,
+				77E636B265DA313CC7DDDB8D /* InterfaceConfiguration.swift in Sources */,
+				FB8EF9970DECD15F53807F05 /* PacketTunnelProvider.swift in Sources */,
+				DCD8F5CA97F294BEF363B7DA /* PacketTunnelSettingsGenerator.swift in Sources */,
+				B9D34BFA3915F98344E90A34 /* PeerConfiguration.swift in Sources */,
+				14C425C67F51637111BA9E4E /* PrivateKey.swift in Sources */,
+				FC8C77258CCBFAF8D27DA39D /* RoutePrefix.swift in Sources */,
+				FC782B79441FD91BD0F3CDD6 /* RoutingPlan.swift in Sources */,
+				2F95E10232445C9C21B0A059 /* String+ArrayConversion.swift in Sources */,
+				8956EFB6437FE139FD5907E6 /* TVProfile.swift in Sources */,
+				77609F7ECE210D1E6055EAB7 /* TunnelConfiguration+WgQuickConfig.swift in Sources */,
+				103A502002F62E07146B42B2 /* TunnelConfiguration.swift in Sources */,
+				4ED08C033B7EF33F6B18E897 /* TunnelRoutingPolicy.swift in Sources */,
+				338FBFFA87A091BEB37D1005 /* WireGuardAdapter.swift in Sources */,
+				3A24CF3938F162DB55BF0EEC /* key.c in Sources */,
+				F1DAB19236E1CF50D90C8920 /* x25519.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1A707AEB46693CB6A4CAFBA1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9CE5C1A2E24F4770276A604A /* WireRouteTVTunnel */;
+			targetProxy = 6CB351FB67E18DB2F8DD1774 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0A835ECA5276FE51F58A3D2B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A633665D2E48459BC83C5B82 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/TV/Shared/TV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/TV/Shared/Bridge.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		170ACC93692A4E48525148EC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Sources/TV/Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = "$(inherited) $(CONFIGURATION_BUILD_DIR)";
+				OTHER_LDFLAGS = "$(inherited) -lwg-go";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS).network-extension";
+				SDKROOT = appletvos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+		32BAE0657D69128A8B4DFFC0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = Sources/TV/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS)";
+				PRODUCT_NAME = WireRoute;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+		5120436CA94DC40AFDC83407 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = Sources/TV/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS)";
+				PRODUCT_NAME = WireRoute;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+		DBDB28A86599EF362BAF0FC1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A633665D2E48459BC83C5B82 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/TV/Shared/TV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/TV/Shared/Bridge.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Release;
+		};
+		F3535D9955389C2E821BA22A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Sources/TV/Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = "$(inherited) $(CONFIGURATION_BUILD_DIR)";
+				OTHER_LDFLAGS = "$(inherited) -lwg-go";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_IOS).network-extension";
+				SDKROOT = appletvos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		157AD890F7D3DC715D424C75 /* Build configuration list for PBXNativeTarget "WireRouteTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				32BAE0657D69128A8B4DFFC0 /* Debug */,
+				5120436CA94DC40AFDC83407 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6F2569DD80D8CC105137A6A3 /* Build configuration list for PBXNativeTarget "WireRouteTVTunnel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F3535D9955389C2E821BA22A /* Debug */,
+				170ACC93692A4E48525148EC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8C7E7525CC37DA5BB6FB241E /* Build configuration list for PBXProject "WireRouteTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A835ECA5276FE51F58A3D2B /* Debug */,
+				DBDB28A86599EF362BAF0FC1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = C5C7A8B719F040E5F71E8948 /* Project object */;
+}

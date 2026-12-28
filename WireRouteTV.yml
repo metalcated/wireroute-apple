@@ -1,0 +1,93 @@
+name: WireRouteTV
+options:
+  deploymentTarget:
+    tvOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+configFiles:
+  Debug: Sources/WireGuardApp/Config/Config.xcconfig
+  Release: Sources/WireGuardApp/Config/Config.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CODE_SIGN_ENTITLEMENTS: Sources/TV/Shared/TV.entitlements
+    SWIFT_OBJC_BRIDGING_HEADER: Sources/TV/Shared/Bridge.h
+    TARGETED_DEVICE_FAMILY: "3"
+    CODE_SIGN_STYLE: Automatic
+targetTemplates:
+  AppleTV:
+    platform: tvOS
+    sources:
+      - Sources/TV/Shared
+      - Sources/WireGuardKitC/key.c
+      - Sources/WireGuardKitC/x25519.c
+      - Sources/Shared/Model/TunnelConfiguration+WgQuickConfig.swift
+      - Sources/Shared/Model/String+ArrayConversion.swift
+      - Sources/WireRouteCore/ActivityMetrics.swift
+      - Sources/WireRouteCore/IPFamily.swift
+      - Sources/WireRouteCore/RoutePrefix.swift
+      - Sources/WireRouteCore/TunnelRoutingPolicy.swift
+      - Sources/WireRouteCore/RoutingPlan.swift
+      - path: Sources/WireGuardKit
+        excludes: [WireGuardAdapter.swift, PacketTunnelSettingsGenerator.swift]
+targets:
+  WireRouteTV:
+    templates: [AppleTV]
+    type: application
+    sources:
+      - Sources/TV/App
+      - path: Sources/WireGuardApp/UI/iOS/Assets.xcassets/WireRouteBrand.imageset/WireRouteBrand.pdf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID_IOS)
+        PRODUCT_NAME: WireRoute
+    info:
+      path: Sources/TV/App/Info.plist
+      properties:
+        CFBundleDisplayName: WireRoute
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WireRouteTVGroup: group.$(APP_ID_IOS)
+    dependencies:
+      - target: WireRouteTVTunnel
+  WireRouteTVTunnel:
+    templates: [AppleTV]
+    type: app-extension
+    sources:
+      - Sources/TV/Extension
+      - Sources/WireGuardKit/WireGuardAdapter.swift
+      - Sources/WireGuardKit/PacketTunnelSettingsGenerator.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID_IOS).network-extension
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        LIBRARY_SEARCH_PATHS: $(inherited) $(CONFIGURATION_BUILD_DIR)
+        OTHER_LDFLAGS: $(inherited) -lwg-go
+    info:
+      path: Sources/TV/Extension/Info.plist
+      properties:
+        CFBundleDisplayName: WireRoute Tunnel
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WireRouteTVGroup: group.$(APP_ID_IOS)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    preBuildScripts:
+      - name: Build WireGuard engine for Apple TV
+        script: |
+          set -eu
+          /usr/bin/make -C "$SRCROOT/Sources/WireGuardKitGo" build
+        basedOnDependencyAnalysis: false
+schemes:
+  WireRouteTV:
+    build:
+      targets:
+        WireRouteTV: all
+    run:
+      config: Debug
+    archive:
+      config: Release

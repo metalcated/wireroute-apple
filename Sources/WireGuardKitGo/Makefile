@@ -20,6 +20,14 @@ GOARCH_arm64 := arm64
 GOARCH_x86_64 := amd64
 GOOS_macosx := darwin
 GOOS_iphoneos := ios
+GOOS_appletvos := ios
+GOOS_appletvsimulator := ios
+
+# Go uses its iOS runtime for tvOS. Force clang to emit the correct Mach-O platform.
+ifneq (,$(filter appletvos appletvsimulator,$(PLATFORM_NAME)))
+TV_TARGET = $(1)-apple-tvos$(TVOS_DEPLOYMENT_TARGET)$(if $(filter appletvsimulator,$(PLATFORM_NAME)),-simulator)
+CFLAGS_PREFIX := -isysroot $(SDKROOT) -target
+endif
 
 build: $(DESTDIR)/libwg-go.a
 version-header: $(DESTDIR)/wireguard-go-version.h
@@ -35,8 +43,8 @@ $(GOROOT)/.prepared:
 
 define libwg-go-a
 $(BUILDDIR)/libwg-go-$(1).a: export CGO_ENABLED := 1
-$(BUILDDIR)/libwg-go-$(1).a: export CGO_CFLAGS := $(CFLAGS_PREFIX) $(ARCH)
-$(BUILDDIR)/libwg-go-$(1).a: export CGO_LDFLAGS := $(CFLAGS_PREFIX) $(ARCH)
+$(BUILDDIR)/libwg-go-$(1).a: export CGO_CFLAGS := $(CFLAGS_PREFIX) $(if $(filter appletvos appletvsimulator,$(PLATFORM_NAME)),$(call TV_TARGET,$(1)),$(ARCH))
+$(BUILDDIR)/libwg-go-$(1).a: export CGO_LDFLAGS := $(CFLAGS_PREFIX) $(if $(filter appletvos appletvsimulator,$(PLATFORM_NAME)),$(call TV_TARGET,$(1)),$(ARCH))
 $(BUILDDIR)/libwg-go-$(1).a: export GOOS := $(GOOS_$(PLATFORM_NAME))
 $(BUILDDIR)/libwg-go-$(1).a: export GOARCH := $(GOARCH_$(1))
 $(BUILDDIR)/libwg-go-$(1).a: $(GOROOT)/.prepared go.mod go.sum api-apple.go wireguard.h

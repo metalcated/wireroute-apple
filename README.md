@@ -8,6 +8,8 @@ The project currently contains the inherited iOS and macOS applications, their p
 
 WireRoute is intended to remain free and open source under the MIT License.
 
+See [WireRoute for Apple TV](Documentation/tvos.md) for the tvOS 17+ app, packet tunnel and simulator limitations.
+
 ## Activity monitoring
 
 WireRoute records per-profile connection activity in a local SQLite database inside the shared app container. The packet-tunnel extension samples WireGuard's local transfer counters while a tunnel is active, so history continues when the main app is not open.

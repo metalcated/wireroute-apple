@@ -2,7 +2,7 @@
 
 Effective date: August 29, 2026
 
-This policy describes the data practices of the WireRoute applications for iOS and macOS.
+This policy describes the data practices of the WireRoute applications for iOS, macOS and tvOS.
 
 ## Summary
 
@@ -34,6 +34,8 @@ On iOS, WireRoute saves the automatic recovery preference locally per profile. T
 The optional iOS packet size test sends a small set of ICMP echo requests through the selected tunnel to the IP address you enter. WireRoute keeps the destination and results in memory while that view is open. It does not add them to Activity or shared session reports.
 
 **Diagnostics history → Share session report** opens the iOS share sheet for the selected session. The report includes the app version, build number, event times and diagnostic details. It omits profile names and identifiers, Wi-Fi names, keys, addresses, routes, DNS settings and packet contents. WireRoute does not automatically send the report.
+
+On Apple TV, the app stores the imported profile in a device-only shared Keychain item. The VPN configuration keeps the profile name, identifier and selected routing mode. The dashboard requests transfer counters and the latest handshake from the tunnel while open.
 
 ## Camera and Wi-Fi Information
 

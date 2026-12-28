@@ -83,7 +83,7 @@ class PacketTunnelSettingsGenerator {
         return (wgSettings, resolutionResults)
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     var tunnelMTU: UInt16 {
         let configured = tunnelConfiguration.interface.mtu ?? 0
         return configured == 0 ? 1280 : configured
@@ -110,7 +110,7 @@ class PacketTunnelSettingsGenerator {
          * add a nob, maybe, or iOS will do probing for us.
          */
         if mtu == 0 {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             networkSettings.mtu = NSNumber(value: tunnelMTU)
             #elseif os(macOS)
             networkSettings.tunnelOverheadBytes = 80
