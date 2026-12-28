@@ -1104,3 +1104,23 @@
 "healthEvent.refreshFailed" = "Endpoint refresh failed";
 "healthEvent.recoveryConfirmed" = "Incoming traffic resumed";
 "healthEvent.recoveryTimeout" = "Still waiting for a reply after recovery";
+
+"packetTitle" = "Packet size & MTU";
+"packetProfile" = "Profile MTU";
+"packetApplied" = "Tunnel MTU";
+"packetNetworkMTU" = "Network interface MTU";
+"packetFamily" = "Endpoint family";
+"packetOverhead" = "Header overhead";
+"packetLimits" = "MTU is the largest packet size an interface accepts in bytes. The route to a destination can have a smaller limit. Header overhead excludes padding.";
+"packetDestination" = "IPv4 or IPv6 address";
+"packetStart" = "Test packet sizes";
+"packetStop" = "Stop test";
+"packetInvalid" = "Enter a single reachable IP address covered by this profile’s AllowedIPs.";
+"packetEcho" = "Check a destination";
+"packetPrivacy" = "Choose a host you can test, such as your router’s VPN address. The test sends up to six ping requests through the active tunnel. The address stays out of saved reports. Your MTU stays unchanged.";
+"packetResults" = "IP packet size and round trip";
+"packetInterpret" = "One packet tests just above the tunnel MTU when possible. A local size limit is expected there. A missing reply can mean the host blocks ping.";
+"packetChanged" = "The connection changed. Run the test again on the new path.";
+"packetTooLarge" = "Local size limit";
+"packetNoReply" = "No reply";
+"packetUnavailable" = "Test unavailable";

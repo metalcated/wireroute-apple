@@ -654,7 +654,7 @@ extension WireGuardAdapter {
                 health.check(handle, peers: currentCounters())
                 health.flush()
             }
-            completion(try? JSONEncoder().encode(health.monitor.snapshot))
+            completion(try? JSONEncoder().encode(health.liveSnapshot(interfaceName: self.interfaceName)))
         }
     }
 

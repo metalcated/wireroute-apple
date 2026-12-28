@@ -80,3 +80,11 @@ go test -mod=readonly -run '^TestHealthHandshake$' -count=5
 go test -mod=readonly golang.zx2c4.com/wireguard/device -run '^TestTwoDevicePing$' \
   -bench '^Benchmark(Latency|Throughput|UAPIGet)$' -benchtime=1s -count=5
 ```
+
+## Packet size and performance
+
+Open **Tunnel Health → Packet size & MTU**. An active profile supplies the live tunnel index, path version, configured tunnel MTU and observed interface MTUs where available. The overhead estimate is the outer IP, UDP and WireGuard data headers before any padding. It cannot establish the MTU of the path. A separate network change, tunnel replacement or disconnect invalidates the results.
+
+Enter a unicast IP address you are authorized to test inside a peer’s AllowedIPs. No address is preselected. The app uses a tunnel-bound datagram socket and disables fragmentation. It checks small packets, the current MTU and one byte above the MTU when in range. Replies must match the request. A local size limit above the active MTU only establishes a local constraint. No reply is inconclusive. The test changes no settings.
+
+For a reproducible baseline, connect the same physical device, profile, routing mode and Wi-Fi to the same private test host. Confirm the tunnel address on both sides. Use a single TCP stream, collect 21 small request/response times and alternately transfer 8 MiB in each direction five times. Record all five transfers, including the first, and report each direction’s median. Verify the app byte total and both router peer counters independently. Repeat after the update. Exclude incomplete harness runs. Measure phone-originated packet sizes separately from incoming packets. Keep local network measurements separate from internet or cellular results.

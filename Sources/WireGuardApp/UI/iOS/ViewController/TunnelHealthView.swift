@@ -11,6 +11,7 @@ struct TunnelHealthView: View {
     private let routingMode: TunnelRouteMode
     private let configuredMTU: UInt16?
     @State private var showingHistory = false
+    @State private var showingPacketSize = false
     @State private var foreground = false
     @State private var snapshot: TunnelHealthSnapshot?
     @State private var enabled: Bool
@@ -106,6 +107,9 @@ struct TunnelHealthView: View {
             .listRowBackground(Color(uiColor: WireRouteAppearance.card))
 
             Section {
+                Button { showingPacketSize = true } label: {
+                    Label(tr("packetTitle"), systemImage: "ruler")
+                }
                 Button { showingHistory = true } label: {
                     Label(tr("healthHistory"), systemImage: "clock.arrow.circlepath")
                 }
@@ -167,6 +171,9 @@ struct TunnelHealthView: View {
             }
         }
         .onDisappear { pausePolling() }
+        .sheet(isPresented: $showingPacketSize) {
+            PacketSizeView(tunnel: tunnel, profileID: profileID)
+        }
         .sheet(isPresented: $showingHistory) {
             TunnelHistoryView(profile: profileID)
         }

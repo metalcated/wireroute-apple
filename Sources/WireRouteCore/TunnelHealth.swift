@@ -40,6 +40,9 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
     let profileID: UUID
     let mtu: UInt16
     let supportsCheck: Bool
+    // Live only. The history writer persists Entry values, never device interfaces.
+    var link: TunnelLink?
+    var resolvedFamily: Family?
     var status: Status = .waiting
     var transport: AutomaticProfileTransport = .unavailable
     var sampledAt: Date?
@@ -125,6 +128,7 @@ struct TunnelHealthMonitor: Sendable {
     }
 
     mutating func resolved(_ family: TunnelHealthSnapshot.Family, at date: Date) {
+        snapshot.resolvedFamily = family
         guard endpointFamily != family else { return }
         endpointFamily = family
         record(.endpointFamily, at: date, family: family)
@@ -142,6 +146,7 @@ struct TunnelHealthMonitor: Sendable {
         }
         pathStart = transport == .unavailable ? nil : now
         snapshot.transport = transport
+        if transport == .unavailable { snapshot.resolvedFamily = nil }
         snapshot.status = transport == .unavailable ? .offline : .waiting
         snapshot.lastReceived = nil
         snapshot.responseDelay = nil

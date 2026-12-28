@@ -18,6 +18,21 @@ final class TunnelHealthSession {
     private var filter = TunnelRouteFilter<Route>()
     private var awaitingBind: (Route, TimeInterval)?
     private var path: NWPath?
+    private var pathID = UUID()
+    private var physicalMTU: Int?
+
+    func liveSnapshot(interfaceName: String?) -> TunnelHealthSnapshot {
+        var value = monitor.snapshot
+        if let interfaceName, let path, path.status == .satisfied {
+            let index = if_nametoindex(interfaceName)
+            if index > 0 {
+                value.link = TunnelLink(id: pathID, index: index, networkMTU: physicalMTU,
+                                        activeMTU: TunnelLink.readMTU(interfaceName))
+            }
+        }
+        return value
+    }
+
     private let defaults: UserDefaults?
     private(set) var revision: UUID?
 
@@ -79,6 +94,13 @@ final class TunnelHealthSession {
         invalidateRoute()
         let first = path == nil
         path = next
+        pathID = UUID()
+        // An ambiguous multipath route has no single interface MTU.
+        let selected: NWInterface.InterfaceType? = [.wifi, .cellular, .wiredEthernet].first {
+            next.usesInterfaceType($0)
+        }
+        let interfaces = next.availableInterfaces.filter { $0.type == selected }
+        physicalMTU = interfaces.count == 1 ? TunnelLink.readMTU(interfaces[0].name) : nil
         let transport: AutomaticProfileTransport
         if next.status != .satisfied {
             transport = .unavailable
