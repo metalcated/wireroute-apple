@@ -115,3 +115,28 @@ enum PacketSizeTest {
         return .noReply
     }
 }
+
+
+extension PacketSizeTest {
+    struct Quality: Equatable, Sendable {
+        let replies: [Double]
+        let noReplies: Int
+        let errors: Int
+        let jitter: Double?
+        var average: Double? {
+            replies.isEmpty ? nil : replies.reduce(0, +) / Double(replies.count)
+        }
+
+        init(_ outcomes: [Outcome]) {
+            replies = outcomes.compactMap { if case .reply(let ms) = $0 { return ms }; return nil }
+            noReplies = outcomes.filter { $0 == .noReply }.count
+            errors = outcomes.count - replies.count - noReplies
+            let differences = zip(replies, replies.dropFirst()).map { abs($0 - $1) }
+            jitter = differences.isEmpty ? nil : differences.reduce(0, +) / Double(differences.count)
+        }
+    }
+
+    static func verified(_ responses: [Outcome]) -> Bool {
+        responses.count == 3 && responses.allSatisfy { if case .reply = $0 { return true }; return false }
+    }
+}

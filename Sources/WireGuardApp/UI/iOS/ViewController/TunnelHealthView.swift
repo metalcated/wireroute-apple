@@ -189,7 +189,7 @@ struct TunnelHealthView: View {
     private var mtu: String {
         if let mtu = configuredMTU, mtu != 0 { return String(mtu) }
         let automatic = tr("tunnelEditPlaceholderTextAutomatic")
-        return snapshot.map { "\(automatic) (\($0.mtu))" } ?? automatic
+        return snapshot.map { "\(automatic) (\($0.link?.activeMTU ?? Int($0.mtu)))" } ?? automatic
     }
 
     private func refresh(_ action: TunnelHealthRequest.Action) {

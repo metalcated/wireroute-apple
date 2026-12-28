@@ -4,10 +4,12 @@ import Foundation
 
 /// The live request identifies a profile. Diagnostics never include peer identifiers or UAPI text.
 struct TunnelHealthRequest: Codable, Sendable {
-    enum Action: String, Codable, Sendable { case read, check }
+    enum Action: String, Codable, Sendable { case read, check, tryMTU, keepMTU, restoreMTU }
 
     let profileID: UUID
     let action: Action
+    var pathID: UUID?
+    var trialID: UUID?
 }
 
 struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
@@ -42,6 +44,8 @@ struct TunnelHealthSnapshot: Codable, Equatable, Sendable {
     let supportsCheck: Bool
     // Live only. The history writer persists Entry values, never device interfaces.
     var link: TunnelLink?
+    var mtuTrial: MTUTrial?
+    var suggestedMTU: Int?
     var resolvedFamily: Family?
     var status: Status = .waiting
     var transport: AutomaticProfileTransport = .unavailable

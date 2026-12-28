@@ -31,7 +31,7 @@ Activity history is written by the packet-tunnel extension to a local SQLite dat
 
 On iOS, WireRoute saves the automatic recovery preference locally per profile. Tunnel Health shows up to 12 recent events in the live view. It also saves up to 512 diagnostic events per profile in the Activity database. These include timestamps, network types, offline and first-response intervals, endpoint address families, handshake and recovery events, socket updates, and reasons for stopping or restarting. Activity retention and clearing completed history apply to these events.
 
-The optional iOS packet size test sends a small set of ICMP echo requests through the selected tunnel to the IP address you enter. WireRoute keeps the destination and results in memory while that view is open. It does not add them to Activity or shared session reports.
+The optional iOS packet size, MTU trial and latency tests send small sets of ICMP echo requests through the selected tunnel to the IP address you enter. A separate share button exports only diagnostic measurements without addresses. WireRoute keeps the destination and results in memory while that view is open. It does not add them to Activity or shared session reports.
 
 **Diagnostics history → Share session report** opens the iOS share sheet for the selected session. The report includes the app version, build number, event times and diagnostic details. It omits profile names and identifiers, Wi-Fi names, keys, addresses, routes, DNS settings and packet contents. WireRoute does not automatically send the report.
 

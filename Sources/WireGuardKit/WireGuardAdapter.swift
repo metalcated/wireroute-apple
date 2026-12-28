@@ -404,7 +404,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
     ///   - networkSettings: an instance of type `NEPacketTunnelNetworkSettings`.
     /// - Throws: an error of type `WireGuardAdapterError`.
     /// - Returns: `PacketTunnelSettingsGenerator`.
-    private func setNetworkSettings(_ networkSettings: NEPacketTunnelNetworkSettings) throws {
+    private func setNetworkSettings(_ networkSettings: NEPacketTunnelNetworkSettings, requireConfirmation: Bool = false) throws {
         let operation = NetworkSettingsOperation()
 
         self.packetTunnelProvider?.setTunnelNetworkSettings(networkSettings) { error in
@@ -421,6 +421,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
                 throw WireGuardAdapterError.setNetworkSettings(systemError)
             }
         case .timedOut:
+            if requireConfirmation { throw WireGuardAdapterError.setNetworkSettings(URLError(.timedOut)) }
             self.logHandler(.error, "setTunnelNetworkSettings timed out after 5 seconds; proceeding anyway")
         }
     }
@@ -521,6 +522,7 @@ public final class WireGuardAdapter: @unchecked Sendable {
             health?.observe(path, baseline: initialCounters(generator))
         } else {
             health?.observe(path, baseline: currentCounters())
+            if let health, let trial = health.trial, trial.pathID != health.pathID { restoreMTU() }
         }
         #endif
         switch self.state {
@@ -634,11 +636,15 @@ extension WireGuardAdapter {
             guard let self, let health, health.monitor.snapshot.profileID == profileID else { return }
             guard let settings, case .started(let handle, let generator) = state else {
                 health.unavailable()
+                restoreMTU()
                 return
             }
             let peers = WireRouteActivityRuntimeParser.peerCounters(from: settings)
             if health.sample(peers, handle: handle), let revision = health.revision {
                 refreshEndpoint(generator: generator, revision: revision)
+            }
+            if health.trial?.mustRestore(on: health.pathID, status: health.monitor.snapshot.status) == true {
+                restoreMTU()
             }
             completion(peers)
         }
@@ -654,7 +660,54 @@ extension WireGuardAdapter {
                 health.check(handle, peers: currentCounters())
                 health.flush()
             }
+            handleMTURequest(request, health: health)
             completion(try? JSONEncoder().encode(health.liveSnapshot(interfaceName: self.interfaceName)))
+        }
+    }
+
+    private func handleMTURequest(_ request: TunnelHealthRequest, health: TunnelHealthSession) {
+        guard case .started(_, let generator) = state, let id = request.trialID,
+              request.pathID == health.pathID || (request.action == .restoreMTU && request.pathID == health.trial?.pathID)
+        else { return }
+        let live = health.liveSnapshot(interfaceName: interfaceName)
+        switch request.action {
+        case .tryMTU:
+            guard let size = live.suggestedMTU, let link = live.link else { return }
+            health.trial = MTUTrial(id: id, pathID: link.id, size: size)
+            // The extension owns the deadline, including when the app is suspended.
+            workQueue.asyncAfter(deadline: .now() + 15) { [weak self] in
+                guard let self, let trial = self.health?.trial, trial.id == id, trial.phase == .verifying else { return }
+                restoreMTU()
+            }
+            let settings = generator.generateNetworkSettings()
+            settings.mtu = NSNumber(value: size)
+            do {
+                try setNetworkSettings(settings, requireConfirmation: true)
+                if health.liveSnapshot(interfaceName: interfaceName).link?.activeMTU != size { restoreMTU() }
+            } catch { restoreMTU() }
+        case .keepMTU:
+            if health.trial?.canConfirm(request, snapshot: live) == true { health.trial?.phase = .active }
+        case .restoreMTU:
+            if health.trial?.id == id { restoreMTU() }
+        default: break
+        }
+    }
+
+    private func restoreMTU(retry: Int = 0) {
+        guard let health, let trial = health.trial, case .started(_, let generator) = state else { return }
+        health.trial?.phase = .restoring
+        do {
+            try setNetworkSettings(generator.generateNetworkSettings(), requireConfirmation: true)
+            if let interfaceName, TunnelLink.readMTU(interfaceName) == Int(generator.tunnelMTU) {
+                health.trial = nil
+                return
+            }
+        } catch { /* Keep the restore action visible until confirmed. */ }
+        logHandler(.error, "Could not confirm tunnel MTU restoration")
+        guard retry < 2 else { return }
+        workQueue.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.health?.trial?.id == trial.id else { return }
+            restoreMTU(retry: retry + 1)
         }
     }
 

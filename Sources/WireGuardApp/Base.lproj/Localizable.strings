@@ -1124,3 +1124,19 @@
 "packetTooLarge" = "Local size limit";
 "packetNoReply" = "No reply";
 "packetUnavailable" = "Test unavailable";
+
+"packetTrialStart" = "Try %d bytes on this path";
+"packetTrialRestore" = "Restore profile MTU";
+"packetTrialHelp" = "First test a host that answers at the current MTU. A trial briefly changes the active connection. WireRoute keeps the new size only after three replies. It restores the profile setting on timeout, a stall, a path change or reconnect.";
+"packetTrialBusy" = "Checking the new packet size…";
+"packetTrialFailed" = "Couldn’t confirm the change. Check the current tunnel MTU before retrying.";
+"packetTrialRetry" = "Restore pending. Reconnect if the profile MTU doesn’t return.";
+"packetTrialActive" = "Verified for this path";
+"packetLatency" = "Test latency";
+"packetReplyCount" = "Replies";
+"packetMissed" = "No reply within 800 ms";
+"packetErrors" = "Local errors";
+"packetAverage" = "Average round trip";
+"packetJitter" = "Mean RTT variation";
+"packetLatencyInfo" = "Latency uses ten small pings. Variation is the average difference between consecutive replies. Missing replies can also mean ping filtering.";
+"packetReport" = "Share results without addresses";

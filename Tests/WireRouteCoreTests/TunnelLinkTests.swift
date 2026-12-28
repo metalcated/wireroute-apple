@@ -53,3 +53,60 @@ final class TunnelLinkTests: XCTestCase {
         XCTAssertNil(TunnelLink.readMTU("missing-device"))
     }
 }
+
+
+extension TunnelLinkTests {
+    func testScopedTrial() throws {
+        let profile = UUID()
+        let path = UUID()
+        let id = UUID()
+        var value = TunnelHealthSnapshot(profileID: profile, mtu: 1280, supportsCheck: true)
+        value.resolvedFamily = .ipv4
+        value.status = .receiving
+        XCTAssertNil(MTUTrial.candidate(value, configured: nil))
+        value.link = TunnelLink(id: path, index: 2, networkMTU: 1500, activeMTU: 1280)
+        XCTAssertNil(MTUTrial.candidate(value, configured: 1280))
+        XCTAssertEqual(MTUTrial.candidate(value, configured: nil), 1420)
+        value.status = .recovering
+        XCTAssertNil(MTUTrial.candidate(value, configured: 0))
+        value.status = .idle
+        value.resolvedFamily = .ipv6
+        value.link = TunnelLink(id: path, index: 2, networkMTU: 1350, activeMTU: 1280)
+        XCTAssertNil(MTUTrial.candidate(value, configured: 0))
+        value.link = TunnelLink(id: path, index: 2, networkMTU: 1480, activeMTU: 1280)
+        XCTAssertEqual(MTUTrial.candidate(value, configured: 0), 1400)
+        let trial = MTUTrial(id: id, pathID: path, size: 1400)
+        value.mtuTrial = trial
+        XCTAssertNil(MTUTrial.candidate(value, configured: 0))
+        var request = TunnelHealthRequest(profileID: profile, action: .keepMTU, pathID: path, trialID: id)
+        XCTAssertFalse(trial.canConfirm(request, snapshot: value))
+        value.link = TunnelLink(id: path, index: 2, networkMTU: 1480, activeMTU: 1400)
+        XCTAssertTrue(trial.canConfirm(request, snapshot: value))
+        request.pathID = UUID()
+        XCTAssertFalse(trial.canConfirm(request, snapshot: value))
+        request.pathID = path
+        request.trialID = UUID()
+        XCTAssertFalse(trial.canConfirm(request, snapshot: value))
+        XCTAssertTrue(trial.mustRestore(on: UUID(), status: .receiving))
+        for status in [TunnelHealthSnapshot.Status.stalled, .offline, .recovering, .unavailable] {
+            XCTAssertTrue(trial.mustRestore(on: path, status: status))
+        }
+        XCTAssertFalse(trial.mustRestore(on: path, status: .idle))
+        let data = try JSONEncoder().encode(value)
+        XCTAssertEqual(try JSONDecoder().decode(TunnelHealthSnapshot.self, from: data), value)
+    }
+
+    func testQualityAndProof() {
+        let good = PacketSizeTest.Outcome.reply(milliseconds: 7)
+        XCTAssertFalse(PacketSizeTest.verified([good, good]))
+        XCTAssertFalse(PacketSizeTest.verified([good, .noReply, good]))
+        XCTAssertTrue(PacketSizeTest.verified([good, good, good]))
+        let quality = PacketSizeTest.Quality([good, .noReply, .unavailable, .reply(milliseconds: 12), .tooLarge, .reply(milliseconds: 5)])
+        XCTAssertEqual(quality.errors, 2)
+        XCTAssertEqual(quality.noReplies, 1)
+        XCTAssertEqual(quality.jitter, 6)
+        XCTAssertEqual(quality.average, 8)
+        XCTAssertNil(PacketSizeTest.Quality([]).average)
+        XCTAssertNil(PacketSizeTest.Quality([good]).jitter)
+    }
+}

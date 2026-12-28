@@ -2818,7 +2818,7 @@ class TunnelContainer: NSObject {
     }
 
     #if os(iOS)
-    func readTunnelHealth(_ action: TunnelHealthRequest.Action,
+    func readTunnelHealth(_ action: TunnelHealthRequest.Action, pathID: UUID? = nil, trialID: UUID? = nil,
                           completion: @escaping @MainActor @Sendable (TunnelHealthSnapshot?) -> Void) {
         let profileID = activityProfileIdentifier
         let session = automaticProfilesSession ?? (tunnelProvider.connection as? NETunnelProviderSession)
@@ -2827,7 +2827,7 @@ class TunnelContainer: NSObject {
             return
         }
         do {
-            let request = TunnelHealthRequest(profileID: profileID, action: action)
+            let request = TunnelHealthRequest(profileID: profileID, action: action, pathID: pathID, trialID: trialID)
             try session.sendProviderMessage(JSONEncoder().encode(request)) { [weak self] data in
                 Task { @MainActor in
                     guard let self, self.status == .active, self.activityProfileIdentifier == profileID,

@@ -18,8 +18,21 @@ final class TunnelHealthSession {
     private var filter = TunnelRouteFilter<Route>()
     private var awaitingBind: (Route, TimeInterval)?
     private var path: NWPath?
-    private var pathID = UUID()
+    private(set) var pathID = UUID()
+    private let configuredMTU: UInt16?
+    var trial: MTUTrial?
     private var physicalMTU: Int?
+    private var signature: PhysicalPath?
+    private struct PhysicalPath: Equatable {
+        let interfaces: [NWInterface]
+        let gateways: [NWEndpoint]
+        let addresses: [Set<Data>]
+        let mtu: Int
+        let ipv4: Bool
+        let ipv6: Bool
+        let expensive: Bool
+        let constrained: Bool
+    }
 
     func liveSnapshot(interfaceName: String?) -> TunnelHealthSnapshot {
         var value = monitor.snapshot
@@ -30,6 +43,8 @@ final class TunnelHealthSession {
                                         activeMTU: TunnelLink.readMTU(interfaceName))
             }
         }
+        value.mtuTrial = trial
+        value.suggestedMTU = signature == nil ? nil : MTUTrial.candidate(value, configured: configuredMTU)
         return value
     }
 
@@ -38,6 +53,7 @@ final class TunnelHealthSession {
 
     init(profileID: UUID, generator: PacketTunnelSettingsGenerator, backend: TunnelBackendEvents) {
         self.backend = backend
+        configuredMTU = generator.tunnelConfiguration.interface.mtu
         let peers = generator.tunnelConfiguration.peers
         peerKey = peers.count == 1 && peers.first?.endpoint != nil ? peers.first?.publicKey.hexKey : nil
         monitor = TunnelHealthMonitor(profileID: profileID, mtu: generator.tunnelMTU, supportsCheck: peerKey != nil)
@@ -94,13 +110,29 @@ final class TunnelHealthSession {
         invalidateRoute()
         let first = path == nil
         path = next
-        pathID = UUID()
         // An ambiguous multipath route has no single interface MTU.
         let selected: NWInterface.InterfaceType? = [.wifi, .cellular, .wiredEthernet].first {
             next.usesInterfaceType($0)
         }
         let interfaces = next.availableInterfaces.filter { $0.type == selected }
-        physicalMTU = interfaces.count == 1 ? TunnelLink.readMTU(interfaces[0].name) : nil
+        let mtus = interfaces.compactMap { TunnelLink.readMTU($0.name) }
+        physicalMTU = mtus.count == interfaces.count && Set(mtus).count == 1 ? mtus.first : nil
+        let previous = signature
+        signature = nil
+        if next.status == .satisfied, let physicalMTU, let selected {
+            let names = interfaces.map { TunnelLink.addresses(on: $0.name) }
+            if names.contains(where: { !$0.isEmpty }), interfaces.allSatisfy({ $0.type == selected }) {
+                signature = PhysicalPath(interfaces: interfaces, gateways: next.gateways, addresses: names,
+                                         mtu: physicalMTU, ipv4: next.supportsIPv4, ipv6: next.supportsIPv6,
+                                         expensive: next.isExpensive, constrained: next.isConstrained)
+            }
+        }
+        // Reapplying tunnel settings produces a distinct NWPath on iOS even
+        // though the physical route is unchanged. Only collapse that echo
+        // during verification. Continue ordinary endpoint refresh below.
+        if trial?.phase != .verifying || previous == nil || previous != signature {
+            pathID = UUID()
+        }
         let transport: AutomaticProfileTransport
         if next.status != .satisfied {
             transport = .unavailable
