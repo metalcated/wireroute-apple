@@ -45,10 +45,12 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID_IOS)
         PRODUCT_NAME: WireRoute
+        ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME: ""
     info:
       path: Sources/TV/App/Info.plist
       properties:
         CFBundleDisplayName: WireRoute
+        ITSAppUsesNonExemptEncryption: false
         NSLocalNetworkUsageDescription: Receive a profile from your iPhone while a transfer code is displayed.
         NSBonjourServices: ["_wireroute._tcp"]
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -74,6 +76,8 @@ targets:
       path: Sources/TV/Extension/Info.plist
       properties:
         CFBundleDisplayName: WireRoute Tunnel
+        ITSAppUsesNonExemptEncryption: false
+        UIRequiredDeviceCapabilities: [arm64]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WireRouteTVGroup: group.$(APP_ID_IOS)

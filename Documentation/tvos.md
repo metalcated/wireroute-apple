@@ -24,4 +24,8 @@ The app stores configuration material in a device-only shared Keychain item and 
 
 Run `bash Scripts/test-tv-profile.sh <scratch-directory>` for import, routing, separate identities, protected transfer, expiry and replay tests with generated keys. Run `<scratch-directory>/test-tv --local-transfer` on the Mac for local delivery, authenticated receipts, cancellation and retry. The TV simulator accepts transfers from the same Mac only and offers **Validate profile**. A real TV restricts connections to the local link.
 
-On physical devices, verify the camera and local network prompts, cancellation, a fresh scan after expiry, code comparison, saving and reopening. Check VPN permission, connect, disconnect, key access after reboot, traffic counters, loss of network, split/full and removal of a disposable profile. The TV target is in development and has no Store artwork or completed device acceptance yet.
+On physical devices, verify the camera and local network prompts, cancellation, a fresh scan after expiry, code comparison, saving and reopening. Check VPN permission, connect, disconnect, key access after reboot, traffic counters, loss of network, split/full and removal of a disposable profile. Physical device acceptance is still in progress.
+
+## TestFlight builds
+
+Use the **WireGuardiOS** and **WireRouteTV** schemes to archive the two platforms separately. Both inherit the iOS version and build number from `Sources/WireGuardApp/Config/Version.xcconfig`. The tvOS app includes a layered icon and standard and wide Top Shelf images in `Sources/TV/App/Assets.xcassets`. Check the version, app identifier, embedded tunnel and signing on each archive. After upload, verify each platform separately in TestFlight.

@@ -28,6 +28,7 @@
 		4EB79CAC34FC22C66DC8B2AA /* RoutePrefix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339BE69D90D8D217CA935362 /* RoutePrefix.swift */; };
 		4ED08C033B7EF33F6B18E897 /* TunnelRoutingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A91BF7140CCDE538A48BF78 /* TunnelRoutingPolicy.swift */; };
 		50F51C8EDCD7C44F31D0E095 /* PeerConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43A396D08CE4F23C546D1C61 /* PeerConfiguration.swift */; };
+		526EDE50486E79ACFD1D7E52 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8E864023FBB2604158038C78 /* Assets.xcassets */; };
 		5298D2372AE85CC05DE8A660 /* RoutingPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFCC2DD2A3559F8D17BE7070 /* RoutingPlan.swift */; };
 		54A17AE1BE5EAE322D86CAD6 /* Array+ConcurrentMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0433BE94790041A986B815CD /* Array+ConcurrentMap.swift */; };
 		62F54F014175A7EAB8ABF364 /* x25519.c in Sources */ = {isa = PBXBuildFile; fileRef = 9CC7B6F2BBA1B59B0BAC3229 /* x25519.c */; };
@@ -104,6 +105,7 @@
 		7C1F88488AA6E57372677038 /* String+ArrayConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+ArrayConversion.swift"; sourceTree = "<group>"; };
 		7E47088E3D9647F28E7DFFD3 /* IPAddress+AddrInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IPAddress+AddrInfo.swift"; sourceTree = "<group>"; };
 		8C80E81CAB2D4C717BCA79F8 /* TVProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVProfile.swift; sourceTree = "<group>"; };
+		8E864023FBB2604158038C78 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9CC7B6F2BBA1B59B0BAC3229 /* x25519.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = x25519.c; sourceTree = "<group>"; };
 		9E67E7EE2A3CF5D5B97F91C6 /* TVReceiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVReceiveView.swift; sourceTree = "<group>"; };
 		A443BFB32ACDF11290740E94 /* WireRouteBrand.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = WireRouteBrand.pdf; sourceTree = "<group>"; };
@@ -155,6 +157,7 @@
 		481514470628C0270EF20353 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				8E864023FBB2604158038C78 /* Assets.xcassets */,
 				E6F6602EC595B1E9774115B5 /* Info.plist */,
 				9E67E7EE2A3CF5D5B97F91C6 /* TVReceiveView.swift */,
 				39FE2978D8558DDAA8534A56 /* TVStore.swift */,
@@ -386,6 +389,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				526EDE50486E79ACFD1D7E52 /* Assets.xcassets in Resources */,
 				4148F04233AE05F1D129C05B /* WireRouteBrand.pdf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -580,7 +584,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
-				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = "";
 				INFOPLIST_FILE = Sources/TV/App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -597,7 +601,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
-				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = "";
 				INFOPLIST_FILE = Sources/TV/App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
